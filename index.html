@@ -4,33 +4,35 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>GHOSTLOGIC • Независимая витрина</title>
+  <!-- Подключаем мрачный готический шрифт с острыми засечками -->
+  <link rel="preconnect" href="https://googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cormorant+Garamond:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-  <!-- Живой фон: туман и светлячки -->
+  <!-- Живой фон строго на заднем плане -->
   <canvas id="bg-canvas"></canvas>
 
-  <!-- Процедурный SVG-фильтр вязкости (склеивает стекающие капли с буквами) -->
+  <!-- SVG-фильтр вязкости (применяется ТОЛЬКО к слою подтёков, не портит сами буквы) -->
   <svg style="position: absolute; width: 0; height: 0;">
     <defs>
-      <filter id="goo-blood" x="-20%" y="-20%" width="140%" height="200%">
-        <feTurbulence type="fractalNoise" baseFrequency="0.012 0.06" numOctaves="3" seed="4" result="noise" />
-        <feDisplacementMap in="SourceGraphic" in2="noise" scale="10" xChannelSelector="R" yChannelSelector="G" result="distorted" />
-        <feGaussianBlur in="distorted" stdDeviation="3.5" result="blur" />
+      <filter id="viscous-blood">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="3" result="blur" />
         <feColorMatrix in="blur" mode="matrix" values="
           1 0 0 0 0
           0 1 0 0 0
           0 0 1 0 0
-          0 0 0 24 -9" result="goo" />
-        <feComposite in="SourceGraphic" in2="goo" operator="over" />
+          0 0 0 26 -10" result="goo" />
+        <feBlend in="SourceGraphic" in2="goo" />
       </filter>
     </defs>
   </svg>
 
   <!-- Верхняя панель -->
   <header class="topbar">
-    <div class="logo-small">GHOSTLOGIC<span>.DEV</span></div>
+    <div class="logo-small">GHOSTLOGIC<span>.RU</span></div>
     <nav class="nav-links">
       <a href="#showcase">Витрина</a>
       <a href="#manifesto">Принципы</a>
@@ -40,11 +42,18 @@
 
   <!-- Главный экран -->
   <section class="hero">
-    <div class="title-wrapper" id="blood-title">
-      <h1>GHOSTLOGIC</h1>
-      <!-- Сюда скрипт будет динамически генерировать стекающие капли -->
-      <div class="drips-container" id="drips-container"></div>
+    <div class="title-wrapper">
+      <!-- Слой с буквами (строго спереди, z-index: 5) -->
+      <h1 class="main-logo-text">GHOSTLOGIC</h1>
+      
+      <!-- Слой с кровоподтёками (строго ЗА буквами, z-index: 1) -->
+      <div class="blood-layer" id="blood-layer">
+        <!-- Постоянная вязкая кромка под низом букв + десятки тонких стекающих нитей -->
+        <div class="blood-base-rim"></div>
+        <div class="drips-container" id="drips-container"></div>
+      </div>
     </div>
+
     <p class="hero-desc">
       Закрытая экосистема и независимая витрина без комиссий, посредников и слежки.<br>
       Прямая связь между создателем и игроком.
@@ -98,10 +107,9 @@
 
   <footer id="manifesto" class="footer">
     <p>Принцип нулевого следа: мы не храним ваши почты, телефоны и деньги.</p>
-    <p class="footer-copy">ghostlogic.dev • Локальная сборка v0.2</p>
+    <p class="footer-copy">ghost-logic.ru • Локальная сборка v0.3</p>
   </footer>
 
-  <!-- Подключаем живую анимацию тумана, светлячков и стекающих капель -->
   <script src="fx.js"></script>
 </body>
 </html>

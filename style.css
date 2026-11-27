@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Nosifer&display=swap');
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -14,15 +16,21 @@ body {
   overflow-x: hidden;
 }
 
-/* Живой фон на весь экран */
+/* Живой фон строго позади всего контента */
 #bg-canvas {
   position: fixed;
   top: 0;
   left: 0;
   width: 100vw;
   height: 100vh;
-  z-index: -1;
+  z-index: 0;
   pointer-events: none;
+}
+
+/* Все основные блоки поверх фона */
+.topbar, .hero, .container, .footer {
+  position: relative;
+  z-index: 2;
 }
 
 /* Шапка */
@@ -32,22 +40,23 @@ body {
   align-items: center;
   padding: 20px 8%;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  background: rgba(5, 5, 8, 0.7);
+  background: rgba(5, 5, 8, 0.78);
   backdrop-filter: blur(10px);
   position: sticky;
   top: 0;
-  z-index: 10;
+  z-index: 20;
 }
 
 .logo-small {
-  font-weight: 800;
-  letter-spacing: 0.2em;
+  font-family: 'Nosifer', cursive;
+  font-weight: 400;
+  letter-spacing: 0.14em;
   color: #ffffff;
-  font-size: 1.1rem;
+  font-size: 1.05rem;
 }
 
 .logo-small span {
-  color: #9e0505;
+  color: #a80505;
 }
 
 .nav-links {
@@ -67,67 +76,108 @@ body {
   color: #ffffff;
 }
 
-/* Главный экран и живые кровоподтёки */
+/* Главный экран и заголовок */
 .hero {
   text-align: center;
-  padding: 100px 20px 80px;
-  position: relative;
+  padding: 95px 20px 75px;
 }
 
 .title-wrapper {
   position: relative;
   display: inline-block;
-  filter: url(#goo-blood);
-  margin-bottom: 35px;
-  padding-bottom: 40px;
+  margin-bottom: 45px;
 }
 
-.hero h1 {
-  font-family: 'Georgia', serif;
-  font-size: clamp(3rem, 8vw, 5.5rem);
-  letter-spacing: 0.16em;
-  color: #960404;
-  text-shadow: 0 0 35px rgba(180, 0, 0, 0.5);
-  user-select: none;
+/* Криповой.distorted шрифт */
+.main-logo-text {
   position: relative;
-  z-index: 2;
+  z-index: 5;
+  font-family: 'Nosifer', cursive;
+  font-weight: 400;
+  font-size: clamp(2.4rem, 6.5vw, 5rem);
+  letter-spacing: 0.1em;
+  line-height: 1;
+  color: #b50707;
+  background: linear-gradient(180deg, #d91111 0%, #8f0303 65%, #5c0101 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 22px rgba(180, 0, 0, 0.45));
+  user-select: none;
+  animation: logo-creep 7s ease-in-out infinite;
+}
+
+/* Живое искажение букв: лёгкое дёрганье и дыхание */
+@keyframes logo-creep {
+  0%, 100% { transform: skewX(0deg) scaleY(1); letter-spacing: 0.1em; }
+  44%      { transform: skewX(0deg) scaleY(1); letter-spacing: 0.1em; }
+  46%      { transform: skewX(-2deg) scaleY(1.02); letter-spacing: 0.09em; }
+  48%      { transform: skewX(1.5deg) scaleY(0.99); letter-spacing: 0.11em; }
+  50%      { transform: skewX(0deg) scaleY(1); letter-spacing: 0.1em; }
+  82%      { transform: skewX(0deg) scaleY(1); letter-spacing: 0.1em; }
+  84%      { transform: skewX(2deg) scaleY(0.985); }
+  86%      { transform: skewX(0deg) scaleY(1); }
+}
+
+/* Слой кровоподтёков СТРОГО ЗА БУКВАМИ, только вниз */
+.blood-layer {
+  position: absolute;
+  top: calc(100% - 4px); /* нижняя кромка букв — нити стартуют отсюда */
+  left: 1%;
+  width: 98%;
+  height: 150px;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* Невидимый якорь-полоска: прозрачна, только точка старта нитей */
+.blood-base-rim {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: transparent;
+  border-radius: 0;
+  opacity: 0;
 }
 
 .drips-container {
-  position: absolute;
-  top: 55%;
-  left: 0;
+  position: relative;
   width: 100%;
-  height: 140px;
-  pointer-events: none;
-  z-index: 1;
+  height: 100%;
 }
 
-.blood-drop {
+/* Мелкие стекающие нити и капли из-под букв */
+.blood-thread {
   position: absolute;
   top: 0;
-  background: #8a0303;
-  border-radius: 50% 50% 50% 50% / 30% 30% 70% 70%;
+  background: linear-gradient(180deg, #590101 0%, #8a0303 70%, #b30505 100%);
+  border-radius: 0 0 50% 50%;
   transform-origin: top center;
-  animation: drip-fall linear forwards;
+  animation: thread-drip ease-in infinite;
 }
 
-@keyframes drip-fall {
+@keyframes thread-drip {
   0% {
-    transform: translateY(0) scaleY(0.4) scaleX(1.3);
-    opacity: 1;
+    height: 4px;
+    opacity: 0.95;
+    transform: translateY(0) scaleX(1);
   }
-  35% {
-    transform: translateY(15px) scaleY(1.8) scaleX(0.85);
-    opacity: 1;
+  45% {
+    height: var(--max-len, 38px);
+    opacity: 0.95;
+    transform: translateY(0) scaleX(0.9);
   }
-  70% {
-    transform: translateY(65px) scaleY(1.2) scaleX(0.75);
-    opacity: 0.9;
+  75% {
+    height: calc(var(--max-len, 38px) * 1.15);
+    opacity: 0.85;
+    transform: translateY(8px) scaleX(0.75);
   }
   100% {
-    transform: translateY(140px) scaleY(0.8) scaleX(0.5);
+    height: 12px;
     opacity: 0;
+    transform: translateY(35px) scaleX(0.4);
   }
 }
 
@@ -136,7 +186,7 @@ body {
   margin: 0 auto 35px;
   color: #a4a4b5;
   font-size: 1.05rem;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.9);
 }
 
 .hero-actions {
@@ -170,7 +220,7 @@ body {
 }
 
 .btn-ghost {
-  background: rgba(18, 18, 25, 0.8);
+  background: rgba(18, 18, 25, 0.85);
   color: #c8c8d4;
   border: 1px solid #282834;
   backdrop-filter: blur(4px);
@@ -216,7 +266,7 @@ body {
 }
 
 .card {
-  background: rgba(14, 14, 20, 0.82);
+  background: rgba(12, 12, 17, 0.88);
   border: 1px solid rgba(255, 255, 255, 0.07);
   backdrop-filter: blur(8px);
   border-radius: 10px;
@@ -235,7 +285,7 @@ body {
 
 .card-featured {
   border-color: rgba(138, 3, 3, 0.45);
-  background: linear-gradient(180deg, rgba(26, 12, 15, 0.88) 0%, rgba(14, 14, 20, 0.85) 100%);
+  background: linear-gradient(180deg, rgba(24, 11, 14, 0.9) 0%, rgba(12, 12, 17, 0.88) 100%);
 }
 
 .card-empty {
@@ -294,11 +344,50 @@ body {
   border-top: 1px solid rgba(255, 255, 255, 0.05);
   color: #646474;
   font-size: 0.9rem;
-  background: rgba(5, 5, 8, 0.8);
+  background: rgba(5, 5, 8, 0.85);
 }
 
 .footer-copy {
   margin-top: 8px;
   font-size: 0.8rem;
   color: #454552;
+}
+
+/* ---------- Мобильная вёрстка ---------- */
+@media (max-width: 720px) {
+  .topbar {
+    padding: 14px 5%;
+  }
+  .nav-links {
+    gap: 14px;
+  }
+  .nav-links a {
+    font-size: 0.82rem;
+  }
+  .hero {
+    padding: 60px 14px 50px;
+  }
+  .main-logo-text {
+    font-size: clamp(1.7rem, 10vw, 2.8rem);
+  }
+  .hero-desc {
+    font-size: 0.92rem;
+  }
+  .hero-actions {
+    flex-direction: column;
+    align-items: stretch;
+    max-width: 340px;
+    margin: 0 auto;
+  }
+  .hero-actions .btn-primary,
+  .hero-actions .btn-ghost {
+    text-align: center;
+  }
+  .card {
+    padding: 20px;
+    backdrop-filter: blur(4px);
+  }
+  .topbar, .footer {
+    backdrop-filter: blur(6px);
+  }
 }
