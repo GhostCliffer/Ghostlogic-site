@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GHOSTLOGIC • Независимая витрина</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Живой фон: туман и светлячки -->
+  <canvas id="bg-canvas"></canvas>
+
+  <!-- Процедурный SVG-фильтр вязкости (склеивает стекающие капли с буквами) -->
+  <svg style="position: absolute; width: 0; height: 0;">
+    <defs>
+      <filter id="goo-blood" x="-20%" y="-20%" width="140%" height="200%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.012 0.06" numOctaves="3" seed="4" result="noise" />
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="10" xChannelSelector="R" yChannelSelector="G" result="distorted" />
+        <feGaussianBlur in="distorted" stdDeviation="3.5" result="blur" />
+        <feColorMatrix in="blur" mode="matrix" values="
+          1 0 0 0 0
+          0 1 0 0 0
+          0 0 1 0 0
+          0 0 0 24 -9" result="goo" />
+        <feComposite in="SourceGraphic" in2="goo" operator="over" />
+      </filter>
+    </defs>
+  </svg>
+
+  <!-- Верхняя панель -->
+  <header class="topbar">
+    <div class="logo-small">GHOSTLOGIC<span>.DEV</span></div>
+    <nav class="nav-links">
+      <a href="#showcase">Витрина</a>
+      <a href="#manifesto">Принципы</a>
+      <button class="btn-outline" onclick="alert('Модуль входа по локальному файлу-ключу в разработке')">Войти по ключу</button>
+    </nav>
+  </header>
+
+  <!-- Главный экран -->
+  <section class="hero">
+    <div class="title-wrapper" id="blood-title">
+      <h1>GHOSTLOGIC</h1>
+      <!-- Сюда скрипт будет динамически генерировать стекающие капли -->
+      <div class="drips-container" id="drips-container"></div>
+    </div>
+    <p class="hero-desc">
+      Закрытая экосистема и независимая витрина без комиссий, посредников и слежки.<br>
+      Прямая связь между создателем и игроком.
+    </p>
+    <div class="hero-actions">
+      <a href="#showcase" class="btn-primary">Исследовать проекты</a>
+      <button class="btn-ghost" onclick="alert('Форма загрузки проекта для авторов будет подключена позже')">Разместить свою игру (0% комиссии)</button>
+    </div>
+  </section>
+
+  <!-- Витрина проектов -->
+  <main id="showcase" class="container">
+    <h2 class="section-title">Витрина экосистемы</h2>
+    
+    <div class="cards-grid">
+      <article class="card card-featured">
+        <div class="badge">Флагман студии • В разработке</div>
+        <h3>Безымянный Лес (Проект 7 Тайн)</h3>
+        <p class="card-text">
+          Бесконечная мистическая idle-RPG с гибридом 3D-леса и 2D-базы. Мир с реальным временем по МСК, живой музыкой у реки и скрытыми легендами, которые невозможно загуглить.
+        </p>
+        <div class="card-footer">
+          <button class="btn-primary" onclick="alert('Здесь будет переход в ../game/index.html')">В желаемое (Wishlist)</button>
+          <button class="btn-ghost" onclick="alert('Прямой перевод автору без комиссии площадки')">Поддержать напрямую</button>
+        </div>
+      </article>
+
+      <article class="card card-empty">
+        <div class="badge badge-muted">Свободный слот #01</div>
+        <h3>Место для независимого автора</h3>
+        <p class="card-text">
+          Площадка не берёт процент с продаж и донатов. Автор привязывает собственный кошелёк или шлюз и получает 100% поддержки игроков.
+        </p>
+        <div class="card-footer">
+          <span class="status-text">Ожидает публикации...</span>
+        </div>
+      </article>
+
+      <article class="card card-empty">
+        <div class="badge badge-muted">Свободный слот #02</div>
+        <h3>Экспериментальный полигон</h3>
+        <p class="card-text">
+          Пространство для авторских игр с душой, не вписывающихся в алгоритмы крупных магазинов.
+        </p>
+        <div class="card-footer">
+          <span class="status-text">Ожидает публикации...</span>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer id="manifesto" class="footer">
+    <p>Принцип нулевого следа: мы не храним ваши почты, телефоны и деньги.</p>
+    <p class="footer-copy">ghostlogic.dev • Локальная сборка v0.2</p>
+  </footer>
+
+  <!-- Подключаем живую анимацию тумана, светлячков и стекающих капель -->
+  <script src="fx.js"></script>
+</body>
+</html>
