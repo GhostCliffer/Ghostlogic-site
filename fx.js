@@ -280,14 +280,14 @@
 
   function bakeFirefly(rgb) {
     const c = document.createElement('canvas');
-    c.width = c.height = 32;
+    c.width = c.height = 64;
     const r = c.getContext('2d');
-    const g = r.createRadialGradient(16, 16, 0, 16, 16, 15);
-    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, `rgba(${rgb},0.8)`); g.addColorStop(1, `rgba(${rgb},0)`);
-    r.fillStyle = g; r.fillRect(0, 0, 32, 32);
+    const g = r.createRadialGradient(32, 32, 0, 32, 32, 30);
+    g.addColorStop(0, 'rgba(255,245,210,1)'); g.addColorStop(0.25, `rgba(${rgb},0.75)`); g.addColorStop(1, `rgba(${rgb},0)`);
+    r.fillStyle = g; r.fillRect(0, 0, 64, 64);
     return c;
   }
-  const fireflyWarm = bakeFirefly('255, 205, 105');
+  const fireflyWarm = bakeFirefly('255, 195, 95');
   const fireflyCold = bakeFirefly('130, 220, 210');
 
   const moonWisps = [];
@@ -319,9 +319,20 @@
     }
 
     figures = [];
-    for (let i = 0; i < (isMobile ? 4 : 6); i++) {
+    const figCount = isMobile ? 5 : 7;
+    for (let i = 0; i < figCount; i++) {
       const deep = i < 2;
-      figures.push({ x: rnd() * width, dir: rnd() < 0.5 ? -1 : 1, speed: (deep ? 7 : 13) + rnd() * 10, depth: deep ? 0.52 + rnd() * 0.1 : 0.85 + rnd() * 0.15, phase: rnd() * Math.PI * 2, groundF: deep ? 0.88 + rnd() * 0.1 : 0.96 + rnd() * 0.04, lampFlick: rnd() * Math.PI * 2, pauseTimer: 3 + rnd() * 8, pausedFor: 0 });
+      figures.push({
+        x: (width / figCount) * i + rnd() * 80,
+        dir: i % 2 === 0 ? 1 : -1,
+        speed: (deep ? 10 : 17) + rnd() * 10,
+        depth: deep ? 0.68 + rnd() * 0.08 : 0.95 + rnd() * 0.2,
+        phase: rnd() * Math.PI * 2,
+        groundF: deep ? 0.64 + rnd() * 0.05 : 0.74 + rnd() * 0.08,
+        lampFlick: rnd() * Math.PI * 2,
+        pauseTimer: 2.5 + rnd() * 6,
+        pausedFor: 0
+      });
     }
 
     birds = [];
@@ -405,30 +416,47 @@
   }
 
   function drawFigure(f, time, px) {
-    const c = Math.min(width, height) / 900 * f.depth, baseY = f.groundF * height, isStopped = f.pausedFor > 0;
-    const walkCycle = isStopped ? 0 : time * 0.006 + f.phase;
-    const bob = isStopped ? 0 : Math.abs(Math.sin(walkCycle)) * 3.8 * c;
-    const tilt = isStopped ? 0.03 * f.dir : Math.sin(walkCycle) * 0.04 * f.dir;
-    const legOff = isStopped ? 0 : Math.sin(walkCycle) * 7 * c;
+    const c = Math.max(0.65, Math.min(width, height) / 720) * f.depth;
+    const baseY = f.groundF * height;
+    const isStopped = f.pausedFor > 0;
+    const walkCycle = isStopped ? 0 : time * 0.0065 + f.phase;
+    const bob = isStopped ? 0 : Math.abs(Math.sin(walkCycle)) * 4.2 * c;
+    const tilt = isStopped ? 0.04 * f.dir : Math.sin(walkCycle) * 0.045 * f.dir;
+    const legOff = isStopped ? 0 : Math.sin(walkCycle) * 8 * c;
 
-    ctx.save(); ctx.translate(f.x + px, baseY - bob); ctx.rotate(tilt);
-    ctx.fillStyle = '#05060a';
-    ctx.beginPath(); ctx.moveTo(-7 * c, -28 * c); ctx.lineTo(-10 * c, -5 * c + legOff * 0.4); ctx.lineTo(-5 * c, -5 * c + legOff * 0.4); ctx.lineTo(-3 * c, -28 * c); ctx.closePath(); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(3 * c, -28 * c); ctx.lineTo(5 * c, -5 * c - legOff * 0.4); ctx.lineTo(10 * c, -5 * c - legOff * 0.4); ctx.lineTo(7 * c, -28 * c); ctx.closePath(); ctx.fill();
+    ctx.save();
+    ctx.translate(f.x + px, baseY - bob);
+    ctx.rotate(tilt);
 
-    const coatSway = Math.sin(time * 0.002 + f.phase) * 2.2 * c;
-    ctx.beginPath(); ctx.moveTo(-11 * c, -68 * c); ctx.lineTo(11 * c, -68 * c); ctx.lineTo(17 * c + coatSway, -18 * c); ctx.quadraticCurveTo(0, -22 * c, -17 * c + coatSway, -18 * c); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#070910';
+    ctx.strokeStyle = 'rgba(130, 148, 185, 0.22)';
+    ctx.lineWidth = 1.1 * c;
+
+    ctx.beginPath(); ctx.moveTo(-7 * c, -28 * c); ctx.lineTo(-10 * c, -4 * c + legOff * 0.45); ctx.lineTo(-5 * c, -4 * c + legOff * 0.45); ctx.lineTo(-3 * c, -28 * c); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(3 * c, -28 * c); ctx.lineTo(5 * c, -4 * c - legOff * 0.45); ctx.lineTo(10 * c, -4 * c - legOff * 0.45); ctx.lineTo(7 * c, -28 * c); ctx.closePath(); ctx.fill();
+
+    const coatSway = Math.sin(time * 0.0022 + f.phase) * 2.5 * c;
+    ctx.beginPath();
+    ctx.moveTo(-11 * c, -68 * c); ctx.lineTo(11 * c, -68 * c);
+    ctx.lineTo(18 * c + coatSway, -17 * c);
+    ctx.quadraticCurveTo(0, -21 * c, -18 * c + coatSway, -17 * c);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+
     ctx.beginPath(); ctx.arc(0, -77 * c, 8.5 * c, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(-8 * c, -75 * c); ctx.quadraticCurveTo(0, -91 * c, 8 * c, -75 * c); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-9 * c, -74 * c); ctx.quadraticCurveTo(-2 * c * f.dir, -93 * c, 9 * c, -74 * c); ctx.closePath(); ctx.fill(); ctx.stroke();
 
-    const flick = 0.78 + 0.22 * Math.sin(time * 0.005 + f.lampFlick);
-    const lx = (isStopped ? 19 : 15) * c * f.dir, ly = -36 * c + (isStopped ? -12 * c : 0), glowR = (isStopped ? 42 : 30) * c;
-    const lampGlow = ctx.createRadialGradient(lx, ly, 0, lx, ly, glowR);
-    lampGlow.addColorStop(0, `rgba(255, 200, 105, ${(0.65 * flick).toFixed(2)})`);
-    lampGlow.addColorStop(0.45, `rgba(220, 130, 50, ${(0.2 * flick).toFixed(2)})`);
-    lampGlow.addColorStop(1, 'rgba(220, 130, 50, 0)');
-    ctx.fillStyle = lampGlow; ctx.beginPath(); ctx.arc(lx, ly, glowR, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = `rgba(255, 220, 140, ${(0.92 * flick).toFixed(2)})`; ctx.beginPath(); ctx.arc(lx, ly, 2.3 * c, 0, Math.PI * 2); ctx.fill();
+    const flick = 0.78 + 0.22 * Math.sin(time * 0.006 + f.lampFlick);
+    const lx = (isStopped ? 21 : 16) * c * f.dir;
+    const ly = -38 * c + (isStopped ? -14 * c : 0);
+    const glowSize = (isStopped ? 92 : 68) * c;
+
+    ctx.globalAlpha = 0.85 * flick;
+    ctx.drawImage(fireflyWarm, lx - glowSize / 2, ly - glowSize / 2, glowSize, glowSize);
+    ctx.globalAlpha = 1;
+
+    ctx.fillStyle = '#ffdf9e';
+    ctx.beginPath(); ctx.arc(lx, ly, 2.4 * c, 0, Math.PI * 2); ctx.fill();
+
     ctx.restore();
   }
   function drawBird(b, time, px) {
@@ -451,7 +479,7 @@
   function updateFigure(f, dt) {
     if (f.pausedFor > 0) {
       f.pausedFor -= dt;
-      if (f.pausedFor <= 0) { f.pauseTimer = 6 + Math.random() * 12; if (Math.random() < 0.3) f.dir *= -1; }
+      if (f.pausedFor <= 0) { f.pauseTimer = 5 + Math.random() * 10; if (Math.random() < 0.35) f.dir *= -1; }
     } else {
       f.x += f.dir * f.speed * dt; f.pauseTimer -= dt;
       if (f.pauseTimer <= 0 && f.x > width * 0.15 && f.x < width * 0.85) f.pausedFor = 2.2 + Math.random() * 2.5;
@@ -490,11 +518,11 @@
     }
 
     drawMoon(now, curPX * 8, curPY * 6);
-    for (const tr of treeLayers) drawSpruce(tr, 0, now, curPX * 14);
+    for (const tr of treeLayers[0]) drawSpruce(tr, 0, now, curPX * 14);
     drawFogBand(0, dt, 1, curPX * 16);
 
-    for (const tr of treeLayers) drawSpruce(tr, 1, now, curPX * 24);
-    for (const f of figures) { if (f.depth <= 0.65) { updateFigure(f, dt); drawFigure(f, now, curPX * 26); } }
+    for (const tr of treeLayers[1]) drawSpruce(tr, 1, now, curPX * 24);
+    for (const f of figures) { if (f.depth <= 0.78) { updateFigure(f, dt); drawFigure(f, now, curPX * 26); } }
     drawFogBand(1, dt, 1.2, curPX * 28);
 
     for (const b of birds) {
@@ -504,10 +532,10 @@
       drawBird(b, now, curPX * 12);
     }
 
-    for (const tr of treeLayers) drawSpruce(tr, 2, now, curPX * 38);
-    for (const f of figures) { if (f.depth > 0.65) { updateFigure(f, dt); drawFigure(f, now, curPX * 42); } }
+    for (const tr of treeLayers[2]) drawSpruce(tr, 2, now, curPX * 38);
+    for (const f of figures) { if (f.depth > 0.78) { updateFigure(f, dt); drawFigure(f, now, curPX * 42); } }
 
-    for (const tr of treeLayers) drawSpruce(tr, 3, now, curPX * 55);
+    for (const tr of treeLayers[3]) drawSpruce(tr, 3, now, curPX * 55);
     drawFogBand(2, dt, 1.5, curPX * 58);
 
     for (const fl of fireflies) {
@@ -515,7 +543,7 @@
       if (fl.y < height * 0.35) { fl.y = height + 10; fl.x = Math.random() * width; }
       if (fl.x < -20) fl.x = width + 20; if (fl.x > width + 20) fl.x = -20;
       ctx.globalAlpha = 0.25 + ((Math.sin(fl.phase * 1.4) + 1) / 2) * 0.7;
-      const sz = 24 * fl.scale;
+      const sz = 20 * fl.scale;
       ctx.drawImage(fl.sprite, fl.x + curPX * 48 - sz / 2, fl.y - sz / 2, sz, sz);
     }
     ctx.globalAlpha = 1;
