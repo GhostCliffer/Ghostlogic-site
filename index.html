@@ -1,150 +1,115 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>GHOSTLOGIC • Независимая витрина</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Rubik+Wet+Paint&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GHOSTLOGIC • Независимая витрина</title>
+  <!-- Подключаем мрачный готический шрифт с острыми засечками -->
+  <link rel="preconnect" href="https://googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cormorant+Garamond:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<!-- Два canvas: луна (WebGL) + фон (2D) -->
-<canvas id="moon-canvas" aria-hidden="true"></canvas>
-<canvas id="bg-canvas" aria-hidden="true"></canvas>
+  <!-- Живой фон строго на заднем плане -->
+  <canvas id="bg-canvas"></canvas>
 
-<header class="topbar">
-  <a class="logo-small" href="#top">GHOSTLOGIC<span>.RU</span></a>
-  <nav class="nav-links">
-    <a href="#showcase">Витрина</a>
-    <a href="#manifesto">Принципы</a>
-    <button class="btn-key" id="open-key" type="button">Войти по ключу</button>
-  </nav>
-</header>
+  <!-- SVG-фильтр вязкости (применяется ТОЛЬКО к слою подтёков, не портит сами буквы) -->
+  <svg style="position: absolute; width: 0; height: 0;">
+    <defs>
+      <filter id="viscous-blood">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="3" result="blur" />
+        <feColorMatrix in="blur" mode="matrix" values="
+          1 0 0 0 0
+          0 1 0 0 0
+          0 0 1 0 0
+          0 0 0 26 -10" result="goo" />
+        <feBlend in="SourceGraphic" in2="goo" />
+      </filter>
+    </defs>
+  </svg>
 
-<main id="top">
+  <!-- Верхняя панель -->
+  <header class="topbar">
+    <div class="logo-small">GHOSTLOGIC<span>.RU</span></div>
+    <nav class="nav-links">
+      <a href="#showcase">Витрина</a>
+      <a href="#manifesto">Принципы</a>
+      <button class="btn-outline" onclick="alert('Модуль входа по локальному файлу-ключу в разработке')">Войти по ключу</button>
+    </nav>
+  </header>
 
+  <!-- Главный экран -->
   <section class="hero">
-    <h1 class="main-logo-text">GHOSTLOGIC</h1>
+    <div class="title-wrapper">
+      <!-- Слой с буквами (строго спереди, z-index: 5) -->
+      <h1 class="main-logo-text">GHOSTLOGIC</h1>
+      
+      <!-- Слой с кровоподтёками (строго ЗА буквами, z-index: 1) -->
+      <div class="blood-layer" id="blood-layer">
+        <!-- Постоянная вязкая кромка под низом букв + десятки тонких стекающих нитей -->
+        <div class="blood-base-rim"></div>
+        <div class="drips-container" id="drips-container"></div>
+      </div>
+    </div>
 
     <p class="hero-desc">
       Закрытая экосистема и независимая витрина без комиссий, посредников и слежки.<br>
       Прямая связь между создателем и игроком.
     </p>
-
     <div class="hero-actions">
-      <a class="btn-primary" href="#showcase">Исследовать проекты</a>
-      <a class="btn-ghost" href="#slots">Разместить свою игру (0% комиссии)</a>
+      <a href="#showcase" class="btn-primary">Исследовать проекты</a>
+      <button class="btn-ghost" onclick="alert('Форма загрузки проекта для авторов будет подключена позже')">Разместить свою игру (0% комиссии)</button>
     </div>
   </section>
 
-  <section class="container" id="showcase">
+  <!-- Витрина проектов -->
+  <main id="showcase" class="container">
     <h2 class="section-title">Витрина экосистемы</h2>
-
+    
     <div class="cards-grid">
-
-      <article class="card card-featured reveal">
-        <div>
-          <span class="badge">Флагман студии • В разработке</span>
-          <h3>Безымянный Лес (Проект 7 Тайн)</h3>
-          <p class="card-text">
-            Бесконечная мистическая idle-RPG с гибридом 3D-леса и 2D-базы.
-            Мир с реальным временем по МСК, живой музыкой у реки и скрытыми
-            легендами, которые невозможно загуглить.
-          </p>
-        </div>
+      <article class="card card-featured">
+        <div class="badge">Флагман студии • В разработке</div>
+        <h3>Безымянный Лес (Проект 7 Тайн)</h3>
+        <p class="card-text">
+          Бесконечная мистическая idle-RPG с гибридом 3D-леса и 2D-базы. Мир с реальным временем по МСК, живой музыкой у реки и скрытыми легендами, которые невозможно загуглить.
+        </p>
         <div class="card-footer">
-          <button class="btn-primary btn-wish" type="button" data-count="0">В желаемое (Wishlist)</button>
-          <a class="btn-ghost" href="#manifesto">Поддержать напрямую</a>
+          <button class="btn-primary" onclick="alert('Здесь будет переход в ../game/index.html')">В желаемое (Wishlist)</button>
+          <button class="btn-ghost" onclick="alert('Прямой перевод автору без комиссии площадки')">Поддержать напрямую</button>
         </div>
       </article>
 
-      <article class="card card-empty reveal" id="slots">
-        <div>
-          <span class="badge badge-muted">Свободный слот #01</span>
-          <h3>Место для независимого автора</h3>
-          <p class="card-text">
-            Площадка не берёт процент с продаж и донатов. Автор привязывает
-            собственный кошелёк или шлюз и получает 100% поддержки игроков.
-          </p>
+      <article class="card card-empty">
+        <div class="badge badge-muted">Свободный слот #01</div>
+        <h3>Место для независимого автора</h3>
+        <p class="card-text">
+          Площадка не берёт процент с продаж и донатов. Автор привязывает собственный кошелёк или шлюз и получает 100% поддержки игроков.
+        </p>
+        <div class="card-footer">
+          <span class="status-text">Ожидает публикации...</span>
         </div>
-        <span class="status-text">Ожидает публикации...</span>
       </article>
 
-      <article class="card card-empty reveal">
-        <div>
-          <span class="badge badge-muted">Свободный слот #02</span>
-          <h3>Экспериментальный полигон</h3>
-          <p class="card-text">
-            Пространство для авторских игр с душой, не вписывающихся
-            в алгоритмы крупных магазинов.
-          </p>
+      <article class="card card-empty">
+        <div class="badge badge-muted">Свободный слот #02</div>
+        <h3>Экспериментальный полигон</h3>
+        <p class="card-text">
+          Пространство для авторских игр с душой, не вписывающихся в алгоритмы крупных магазинов.
+        </p>
+        <div class="card-footer">
+          <span class="status-text">Ожидает публикации...</span>
         </div>
-        <span class="status-text">Ожидает публикации...</span>
       </article>
-
     </div>
-  </section>
+  </main>
 
-  <section class="container" id="manifesto">
-    <h2 class="section-title">Принципы</h2>
+  <footer id="manifesto" class="footer">
+    <p>Принцип нулевого следа: мы не храним ваши почты, телефоны и деньги.</p>
+    <p class="footer-copy">ghost-logic.ru • Локальная сборка v0.3</p>
+  </footer>
 
-    <div class="principles-grid">
-      <div class="principle reveal">
-        <span class="p-num">01</span>
-        <h3>0% комиссий</h3>
-        <p>Витрина не участвует в движении средств. Донаты и платежи идут напрямую от игрока к автору.</p>
-      </div>
-      <div class="principle reveal">
-        <span class="p-num">02</span>
-        <h3>Нулевой след</h3>
-        <p>Не храним почты, телефоны и деньги. Доступ — через локальный файл-ключ или сид-фразу на твоём устройстве.</p>
-      </div>
-      <div class="principle reveal">
-        <span class="p-num">03</span>
-        <h3>Тайны нельзя загуглить</h3>
-        <p>Вся логика условий, счётчиков и отложенных таймеров живёт на сервере. Датамайнинг клиента бесполезен.</p>
-      </div>
-      <div class="principle reveal">
-        <span class="p-num">04</span>
-        <h3>Живое время мира</h3>
-        <p>Единое время по МСК, погода, приливы и события синхронизированы с реальным миром.</p>
-      </div>
-      <div class="principle reveal">
-        <span class="p-num">05</span>
-        <h3>Доверие без токсичности</h3>
-        <p>«Снятие маски» — только по обоюдному запросу. Настоящее лицо открывается тому, кому ты доверяешь.</p>
-      </div>
-      <div class="principle reveal">
-        <span class="p-num">06</span>
-        <h3>Человек, а не корпорация</h3>
-        <p>Проект ведёт один человек без дедлайнов и обязательств. Игра растёт модулями, в комфортном темпе.</p>
-      </div>
-    </div>
-  </section>
-
-</main>
-
-<footer class="footer">
-  <p>Принцип нулевого следа: мы не храним ваши почты, телефоны и деньги.</p>
-  <p class="footer-copy">ghost-logic.ru • Локальная сборка v0.4</p>
-</footer>
-
-<div class="modal" id="key-modal" aria-hidden="true">
-  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="key-title">
-    <h3 id="key-title">Вход по ключу</h3>
-    <p>
-      Аккаунты без почты и телефона. Доступ к экосистеме открывается
-      локальным файлом-ключом или сид-фразой, которая хранится
-      только на твоём устройстве.
-    </p>
-    <p class="modal-note">Ключи выдаются авторам и участникам закрытой беты.</p>
-    <button class="btn-ghost" id="close-key" type="button">Закрыть</button>
-  </div>
-</div>
-
-<script src="fx.js"></script>
+  <script src="fx.js"></script>
 </body>
 </html>
