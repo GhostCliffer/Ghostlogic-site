@@ -1,434 +1,228 @@
-'use strict';
+/* ============================================================
+   GHOSTLOGIC • fx.js
+   Живой фон (звёзды, лес-силуэты, светлячки) + UI-мелочи.
+   Никаких внешних картинок — всё рисуется процедурно.
+   ============================================================ */
 
-(function initLogoBlood() {
-  const logoEl = document.getElementById('main-logo');
-  const canvas = document.getElementById('blood-canvas');
-  if (!logoEl || !canvas) return;
-  const ctx = canvas.getContext('2d');
+(function () {
+  'use strict';
 
-  let threads = [], w = 0, h = 0;
-
-  function scanLetterTips() {
-    const rect = logoEl.getBoundingClientRect();
-    w = Math.ceil(rect.width);
-    h = Math.ceil(rect.height + 36);
-    if (w < 10) return;
-
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = w * dpr; canvas.height = h * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    const off = document.createElement('canvas');
-    off.width = w; off.height = Math.ceil(rect.height);
-    const octx = off.getContext('2d', { willReadFrequently: true });
-
-    const cs = getComputedStyle(logoEl);
-    octx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-    if ('letterSpacing' in octx) octx.letterSpacing = cs.letterSpacing;
-    octx.textAlign = 'center'; octx.textBaseline = 'middle';
-    octx.fillStyle = '#ff0000';
-    octx.fillText(logoEl.textContent.trim(), w / 2, off.height / 2);
-
-    const img = octx.getImageData(0, 0, off.width, off.height).data;
-    const bottomMap = new Int16Array(off.width).fill(-1);
-    for (let x = 0; x < off.width; x++) {
-      for (let y = off.height - 1; y >= 0; y--) {
-        if (img[(y * off.width + x) * 4 + 3] > 140) { bottomMap[x] = y; break; }
-      }
-    }
-
-    const pts = [];
-    for (let x = 5; x < off.width - 5; x += 3) {
-      const y = bottomMap[x];
-      if (y < 0) continue;
-      if (y >= bottomMap[x - 2] && y >= bottomMap[x + 2]) {
-        if (pts.length === 0 || x - pts[pts.length - 1].x > 14) {
-          pts.push({ x, y: y - 3 });
-        }
-      }
-    }
-
-    threads = pts.map((pt, i) => ({
-      x: pt.x, y: pt.y,
-      baseLen: 4 + (i % 3) * 3,
-      amp: 5 + Math.random() * 9,
-      speed: 0.65 + Math.random() * 0.7,
-      width: 1.8 + Math.random() * 1.4,
-      phase: Math.random() * Math.PI * 2
-    }));
-  }
-
-  function renderBlood(now) {
-    if (w > 0 && threads.length > 0) {
-      ctx.clearRect(0, 0, w, h);
-      const tSec = now * 0.001;
-      for (let i = 0; i < threads.length; i++) {
-        const t = threads[i];
-        const len = t.baseLen + ((Math.sin(tSec * t.speed + t.phase) + 1) * 0.5) * t.amp;
-        const tipY = t.y + len;
-
-        const grad = ctx.createLinearGradient(t.x, t.y, t.x, tipY);
-        grad.addColorStop(0, '#630101'); grad.addColorStop(0.6, '#9e0303'); grad.addColorStop(1, '#c90606');
-        ctx.strokeStyle = grad; ctx.lineWidth = t.width; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(t.x, t.y); ctx.lineTo(t.x, tipY); ctx.stroke();
-
-        ctx.fillStyle = '#bd0505';
-        ctx.beginPath(); ctx.arc(t.x, tipY, t.width * 0.75, 0, Math.PI * 2); ctx.fill();
-      }
-    }
-    requestAnimationFrame(renderBlood);
-  }
-
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(() => { scanLetterTips(); requestAnimationFrame(renderBlood); });
-  } else {
-    setTimeout(() => { scanLetterTips(); requestAnimationFrame(renderBlood); }, 400);
-  }
-})();
-(function initLivingForest() {
   const canvas = document.getElementById('bg-canvas');
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d', { alpha: false });
-  const isMobile = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768;
-  const DPR = isMobile ? 1.25 : 1.5;
+  const ctx = canvas.getContext('2d');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  function mulberry32(a) {
-    return function () {
-      a |= 0; a = (a + 0x6D2B79F5) | 0;
-      let t = Math.imul(a ^ (a >>> 15), 1 | a);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
+  let W = 0, H = 0, DPR = 1;
+  let stars = [], fireflies = [], treesFar = [], treesNear = [];
 
-  let width = window.innerWidth, height = window.innerHeight;
-  let targetPX = 0, targetPY = 0, curPX = 0, curPY = 0;
-
-  window.addEventListener('mousemove', (e) => {
-    targetPX = (e.clientX / width - 0.5) * 2;
-    targetPY = (e.clientY / height - 0.5) * 2;
-  }, { passive: true });
-
-  window.addEventListener('deviceorientation', (e) => {
-    if (e.gamma !== null && e.beta !== null) {
-      targetPX = Math.max(-1, Math.min(1, e.gamma / 30));
-      targetPY = Math.max(-1, Math.min(1, (e.beta - 45) / 30));
-    }
-  }, { passive: true });
-
-  const SPR_W = 240, SPR_H = 400;
-  const Palettes = [
-    { trunk: '#263045', p: 46, r: 58, b: 86, jit: 20, alpha: 0.94 },
-    { trunk: '#171e2e', p: 26, r: 33, b: 52, jit: 15, alpha: 0.97 },
-    { trunk: '#0b0e17', p: 14, r: 18, b: 29, jit: 10, alpha: 1.0 },
-    { trunk: '#040509', p: 6,  r: 8,  b: 14, jit: 4,  alpha: 1.0 }
-  ];
-
-  function bakeSpruce(seed, pal) {
-    const rnd = mulberry32(seed);
-    const c = document.createElement('canvas');
-    c.width = SPR_W; c.height = SPR_H;
-    const r = c.getContext('2d');
-    r.lineCap = 'round';
-    const cx = SPR_W / 2, base = SPR_H - 2, H = SPR_H * (0.88 + rnd() * 0.12), trunkW = SPR_W * 0.036;
-
-    r.fillStyle = pal.trunk;
-    r.beginPath(); r.moveTo(cx - trunkW / 2, base);
-    r.quadraticCurveTo(cx - trunkW * 0.2, base - H * 0.55, cx - 1.4, base - H + 8);
-    r.lineTo(cx + 1.4, base - H + 8);
-    r.quadraticCurveTo(cx + trunkW * 0.2, base - H * 0.55, cx + trunkW / 2, base);
-    r.closePath(); r.fill();
-
-    const tiers = 15 + Math.floor(rnd() * 3), maxHalf = SPR_W * 0.44;
-    for (let i = 0; i < tiers; i++) {
-      const t = i / (tiers - 1), y = base - H + t * H * 0.985;
-      const half = maxHalf * (0.1 + Math.pow(t, 0.8) * 0.95) * (0.88 + rnd() * 0.2);
-      const droop = H * (0.03 + 0.055 * t), strands = Math.round(9 + t * 18);
-
-      for (let s = 0; s < strands; s++) {
-        const side = rnd() < 0.5 ? -1 : 1, frac = (s + 0.5) / strands;
-        const len = half * (0.35 + 0.75 * Math.sqrt(frac)) * (0.8 + rnd() * 0.3);
-        const sx = cx + (rnd() - 0.5) * 5, sy = y - rnd() * droop * 0.55;
-        const ex = sx + side * len, ey = sy + droop * (0.3 + frac * 0.95);
-        const j = (rnd() - 0.5) * pal.jit;
-
-        r.strokeStyle = `rgba(${(pal.p + j) | 0},${(pal.r + j) | 0},${(pal.b + j) | 0},${pal.alpha})`;
-        r.lineWidth = (1.5 + t * 2.6) * (0.78 + rnd() * 0.5);
-        r.beginPath(); r.moveTo(sx, sy); r.quadraticCurveTo(sx + side * len * 0.42, sy + droop * 0.3, ex, ey); r.stroke();
-
-        const needles = 2 + Math.floor(rnd() * 3);
-        r.lineWidth = 0.75 + rnd() * 1.1;
-        for (let q = 0; q < needles; q++) {
-          r.beginPath(); r.moveTo(ex, ey); r.lineTo(ex + side * (3 + rnd() * 8), ey + (2 + rnd() * 9)); r.stroke();
-        }
-      }
-      r.strokeStyle = `rgba(0,0,0,${(0.22 + t * 0.25).toFixed(2)})`;
-      r.lineWidth = 2 + t * 2;
-      r.beginPath(); r.moveTo(cx - half * 0.8, y + droop * 0.9);
-      r.quadraticCurveTo(cx, y + droop * 1.15, cx + half * 0.8, y + droop * 0.9); r.stroke();
-    }
-    return c;
-  }
-
-  const spruceSet = [];
-  for (let layer = 0; layer < 4; layer++) {
-    const variants = [];
-    for (let v = 0; v < 4; v++) variants.push(bakeSpruce(1000 + layer * 131 + v * 37, Palettes[layer]));
-    spruceSet.push(variants);
-  }
-  function bakeFogBlob(seed, size) {
-    const rnd = mulberry32(seed);
-    const c = document.createElement('canvas');
-    c.width = size; c.height = Math.round(size * 0.55);
-    const r = c.getContext('2d');
-    for (let i = 0; i < 14; i++) {
-      const x = size * (0.15 + rnd() * 0.7), y = c.height * (0.3 + rnd() * 0.4), p = size * (0.12 + rnd() * 0.22);
-      const grad = r.createRadialGradient(x, y, 0, x, y, p);
-      grad.addColorStop(0, `rgba(74, 88, 126, ${(0.055 + rnd() * 0.065).toFixed(3)})`);
-      grad.addColorStop(1, 'rgba(74, 88, 126, 0)');
-      r.fillStyle = grad; r.beginPath(); r.arc(x, y, p, 0, Math.PI * 2); r.fill();
-    }
-    return c;
-  }
-  const fogSprites = [bakeFogBlob(11, 360), bakeFogBlob(12, 420), bakeFogBlob(13, 480)];
-
-  function bakeRealisticMoon(p) {
-    const size = Math.ceil(p * 5.2);
-    const c = document.createElement('canvas');
-    c.width = c.height = size;
-    const r = c.getContext('2d'), cx = size / 2;
-
-    const wideGlow = r.createRadialGradient(cx, cx, p * 0.85, cx, cx, p * 2.55);
-    wideGlow.addColorStop(0, 'rgba(195, 212, 242, 0.38)');
-    wideGlow.addColorStop(0.35, 'rgba(125, 148, 195, 0.14)');
-    wideGlow.addColorStop(0.7, 'rgba(75, 95, 140, 0.05)');
-    wideGlow.addColorStop(1, 'rgba(75, 95, 140, 0)');
-    r.fillStyle = wideGlow; r.fillRect(0, 0, size, size);
-
-    const halo = r.createRadialGradient(cx, cx, p * 0.94, cx, cx, p * 1.42);
-    halo.addColorStop(0, 'rgba(230, 238, 252, 0.62)'); halo.addColorStop(1, 'rgba(160, 178, 212, 0)');
-    r.fillStyle = halo; r.fillRect(0, 0, size, size);
-
-    const dSize = Math.ceil(p * 2), discCanvas = document.createElement('canvas');
-    discCanvas.width = discCanvas.height = dSize;
-    const dctx = discCanvas.getContext('2d'), img = dctx.createImageData(dSize, dSize), data = img.data;
-
-    function hash2(ix, iy) {
-      let n = Math.imul(ix, 374761393) + Math.imul(iy, 668265263);
-      n = (n ^ (n >>> 13)) * 1274126177;
-      return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
-    }
-    function smoothNoise(x, y) {
-      const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
-      const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
-      const a = hash2(ix, iy), b = hash2(ix + 1, iy), c1 = hash2(ix, iy + 1), d = hash2(ix + 1, iy + 1);
-      return a + (b - a) * ux + (c1 - a) * uy + (a - b - c1 + d) * ux * uy;
-    }
-    function fbm(x, y) {
-      let v = 0, amp = 0.5, freq = 1;
-      for (let o = 0; o < 5; o++) { v += smoothNoise(x * freq, y * freq) * amp; freq *= 2.05; amp *= 0.5; }
-      return v;
-    }
-
-    for (let py = 0; py < dSize; py++) {
-      for (let px = 0; px < dSize; px++) {
-        const dx = px - p, dy = py - p, dist = Math.sqrt(dx * dx + dy * dy);
-        if (dist > p) continue;
-        const nx = dx / p, ny = dy / p, z = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
-        const tx = nx / (z + 0.65) * 2.4 + 4.1, ty = ny / (z + 0.65) * 2.4 + 7.3;
-        const shade = Math.max(0.28, Math.min(1.0, (0.62 + fbm(tx, ty) * 0.34 + (fbm(tx * 3.8 + 11, ty * 3.8 + 5) - 0.5) * 0.14) * Math.pow(z, 0.38) * (0.85 + 0.15 * (-nx * 0.6 - ny * 0.5 + z * 0.6))));
-        const idx = (py * dSize + px) * 4;
-        data[idx] = Math.round(212 * shade + 18); data[idx + 1] = Math.round(218 * shade + 20); data[idx + 2] = Math.round(232 * shade + 24);
-        data[idx + 3] = Math.round(255 * (dist > p - 1.5 ? Math.max(0, (p - dist) / 1.5) : 1));
-      }
-    }
-    dctx.putImageData(img, 0, 0);
-    r.drawImage(discCanvas, cx - p, cx - p);
-    return c;
-  }
-  const moonSprite = bakeRealisticMoon(115);
-
-  function bakeGlow(rgb) {
-    const c = document.createElement('canvas'); c.width = c.height = 64;
-    const r = c.getContext('2d'), g = r.createRadialGradient(32, 32, 0, 32, 32, 30);
-    g.addColorStop(0, 'rgba(255,250,225,1)'); g.addColorStop(0.28, `rgba(${rgb},0.85)`); g.addColorStop(1, `rgba(${rgb},0)`);
-    r.fillStyle = g; r.fillRect(0, 0, 64, 64);
-    return c;
-  }
-  const lampGlowSprite = bakeGlow('255, 190, 80'), fireflyWarm = bakeGlow('255, 210, 105'), fireflyCold = bakeGlow('135, 230, 215');
-  const moonWisps =.map(i => ({ sprite: bakeFogBlob(31 + i, 300), y: 0.2 + i * 0.3, speed: 6 + i * 3.5, alpha: 0.28 + i * 0.08 }));
-  let stars = [], fogItems = [], figures = [], crows = [], fireflies = [], skyCanvas = null, vignette = null;
-  let moonX = 0, moonY = 0, moonR = 68, sceneInitialized = false;
-
-  function buildSceneOnce() {
-    const rnd = mulberry32(2026);
-    stars = Array.from({ length: isMobile ? 80 : 150 }, () => ({ xf: rnd(), yf: rnd() * 0.58, p: 0.6 + rnd() * 1.1, phase: rnd() * Math.PI * 2, speed: 0.5 + rnd() * 1.4 }));
-    fogItems = Array.from({ length: isMobile ? 12 : 18 }, (_, i) => ({ x: rnd() * width, yf: 0.34 + rnd() * 0.52, sprite: fogSprites[i % 3], scale: 1.2 + rnd() * 2.2, vx: (rnd() < 0.5 ? -1 : 1) * (6 + rnd() * 12), alpha: 0.5 + rnd() * 0.5, band: i % 3 }));
-    const figCount = isMobile ? 5 : 7;
-    figures = Array.from({ length: figCount }, (_, i) => {
-      const deep = i < 2;
-      return { x: (width / figCount) * i + rnd() * 60, dir: i % 2 === 0 ? 1 : -1, speed: (deep ? 12 : 18) + rnd() * 8, depth: deep ? 0.72 + rnd() * 0.08 : 0.95 + rnd() * 0.18, phase: rnd() * Math.PI * 2, groundF: deep ? 0.63 + rnd() * 0.04 : 0.72 + rnd() * 0.07, lampFlick: rnd() * Math.PI * 2, pauseTimer: 3 + rnd() * 7, pausedFor: 0 };
-    });
-    crows = [
-      { x: width * 0.25, yf: 0.18, vx: 34, phase: 0.4, flap: 5.2, scale: 1.05 },
-      { x: width * 0.78, yf: 0.24, vx: -28, phase: 2.1, flap: 4.8, scale: 0.85 },
-      { x: width * 0.55, yf: 0.13, vx: 22, phase: 4.0, flap: 5.6, scale: 0.65 }
-    ];
-    fireflies = Array.from({ length: isMobile ? 34 : 58 }, () => ({ x: rnd() * width, y: rnd() * height, scale: 0.55 + rnd() * 0.85, vx: (rnd() - 0.5) * 18, vy: -5 - rnd() * 10, phase: rnd() * Math.PI * 2, speed: 0.7 + rnd() * 1.3, sprite: rnd() > 0.3 ? fireflyWarm : fireflyCold }));
-    sceneInitialized = true;
-  }
-
-  function updateCanvasSize() {
-    width = window.innerWidth; height = window.innerHeight;
-    canvas.width = Math.round(width * DPR); canvas.height = Math.round(height * DPR);
-    canvas.style.width = width + 'px'; canvas.style.height = height + 'px';
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = W * DPR;
+    canvas.height = H * DPR;
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    moonR = Math.max(54, Math.min(115, Math.min(width, height) * 0.13));
-    moonX = width * 0.5; moonY = height * 0.19;
-
-    skyCanvas = document.createElement('canvas'); skyCanvas.width = width; skyCanvas.height = height;
-    const sctx = skyCanvas.getContext('2d'), sky = sctx.createLinearGradient(0, 0, 0, height);
-    sky.addColorStop(0, '#04060c'); sky.addColorStop(0.35, '#0c1122'); sky.addColorStop(0.7, '#090c18'); sky.addColorStop(1, '#04050a');
-    sctx.fillStyle = sky; sctx.fillRect(0, 0, width, height);
-
-    vignette = document.createElement('canvas'); vignette.width = width; vignette.height = height;
-    const vg = vignette.getContext('2d'), grad = vg.createRadialGradient(width / 2, height * 0.42, Math.min(width, height) * 0.28, width / 2, height * 0.5, Math.max(width, height) * 0.78);
-    grad.addColorStop(0, 'rgba(0,0,0,0)'); grad.addColorStop(1, 'rgba(0,0,0,0.52)');
-    vg.fillStyle = grad; vg.fillRect(0, 0, width, height);
-    if (!sceneInitialized) buildSceneOnce();
-  }
-  window.addEventListener('resize', updateCanvasSize);
-  updateCanvasSize();
-
-  const rndTree = mulberry32(555);
-  const treeLayers = [isMobile ? 14 : 26, isMobile ? 9 : 17, isMobile ? 6 : 11, isMobile ? 3 : 6].map((cnt, layer) =>
-    Array.from({ length: cnt }, (_, i) => {
-      let x = (i + rndTree()) / cnt;
-      if (Math.abs(x - 0.5) < 0.07 + layer * 0.03) x += (x < 0.5 ? -0.1 : 0.1);
-      return { xf: Math.min(1.04, Math.max(-0.04, x)), groundF: [0.81, 0.86, 0.93, 1.03][layer] + (rndTree() - 0.5) * 0.06, hF: [0.34, 0.48, 0.62, 0.78][layer] + rndTree() * 0.16, swaySpeed: 0.55 + rndTree() * 1.15, swayAmp: 0.009 + rndTree() * 0.015, phase: rndTree() * Math.PI * 2, spriteIdx: Math.floor(rndTree() * 4) };
-    })
-  );
-
-  function drawSpruce(tree, layer, time, parallaxX) {
-    const x = tree.xf * width + parallaxX, groundY = tree.groundF * height, scale = (tree.hF * height) / SPR_H;
-    const sway = Math.sin(time * 0.0007 * tree.swaySpeed + tree.phase) * tree.swayAmp + Math.sin(time * 0.0013 * tree.swaySpeed + tree.phase * 1.7) * (tree.swayAmp * 0.35);
-    ctx.save(); ctx.translate(x, groundY); ctx.rotate(sway);
-    const spr = spruceSet[layer][tree.spriteIdx];
-    ctx.drawImage(spr, -SPR_W * scale / 2, -SPR_H * scale, SPR_W * scale, SPR_H * scale);
-    ctx.restore();
+    buildScene();
   }
 
-  function drawMoon(time, px, py) {
-    const mx = moonX + px, my = moonY + py, breathe = 0.95 + 0.05 * Math.sin(time * 0.0006);
-    ctx.globalAlpha = breathe;
-    const size = moonSprite.width * (moonR / (moonSprite.width / 5.2));
-    ctx.drawImage(moonSprite, mx - size / 2, my - size / 2, size, size);
-    ctx.save(); ctx.beginPath(); ctx.arc(mx, my, moonR * 0.99, 0, Math.PI * 2); ctx.clip();
-    for (const wisp of moonWisps) {
-      const wy = my - moonR + (wisp.y * 2 * moonR) % (moonR * 2.4);
-      const wx = ((time * wisp.speed * 0.001 * 18) % (moonR * 4)) - moonR * 2 + mx;
-      ctx.globalAlpha = wisp.alpha * breathe;
-      ctx.drawImage(wisp.sprite, wx - moonR * 1.6, wy - moonR * 0.8, moonR * 3.2, moonR * 1.6);
+  function rand(a, b) { return a + Math.random() * (b - a); }
+
+  function buildScene() {
+    // Звёзды — только верхняя часть неба
+    stars = [];
+    const starCount = Math.floor(W / 9);
+    for (let i = 0; i < starCount; i++) {
+      stars.push({
+        x: rand(0, W),
+        y: rand(0, H * 0.7),
+        r: rand(0.4, 1.4),
+        base: rand(0.25, 0.8),
+        speed: rand(0.0006, 0.002),
+        phase: rand(0, Math.PI * 2)
+      });
     }
-    ctx.restore(); ctx.globalAlpha = 1;
-  }
-  function drawCrow(c, time, px) {
-    const dir = c.vx >= 0 ? 1 : -1, flapPhase = time * 0.001 * c.flap + c.phase;
-    const beat = Math.sin(flapPhase) + 0.25 * Math.sin(flapPhase * 2);
-    const bx = c.x + px, by = c.yf * height + Math.sin(time * 0.0018 + c.phase) * 9 - beat * 2.2 * c.scale, s = c.scale;
-    ctx.save(); ctx.translate(bx, by); ctx.scale(dir * s, s); ctx.fillStyle = '#05060b';
-    ctx.beginPath(); ctx.moveTo(13, -1.5); ctx.lineTo(8.5, -3.2); ctx.quadraticCurveTo(5, -4.5, 1, -3); ctx.lineTo(-9, -1.5); ctx.lineTo(-16, -4.2); ctx.lineTo(-14.5, 0); ctx.lineTo(-16, 3.8); ctx.lineTo(-8.5, 1.8); ctx.quadraticCurveTo(0, 4.2, 7.5, 0.8); ctx.lineTo(13, -0.5); ctx.closePath(); ctx.fill();
-    const farTipY = -beat * 14 - 4, farMidY = -beat * 7 - 3;
-    ctx.beginPath(); ctx.moveTo(3, -2.5); ctx.quadraticCurveTo(-1, farMidY, -11, farTipY); ctx.quadraticCurveTo(-6, farMidY + 3.5, -3, -1.5); ctx.closePath(); ctx.fill();
-    const nearTipY = -beat * 17 + 1, nearJointY = -beat * 9 - 2;
-    ctx.beginPath(); ctx.moveTo(4.5, -1); ctx.quadraticCurveTo(2, nearJointY, -12, nearTipY); ctx.lineTo(-10, nearTipY + 2.5); ctx.lineTo(-7.5, nearTipY + 1.5); ctx.quadraticCurveTo(-3, nearJointY + 5, -3.5, 0.5); ctx.closePath(); ctx.fill();
-    ctx.restore();
+
+    // Светлячки — тёплые точки в нижней трети
+    fireflies = [];
+    const ffCount = Math.floor(W / 60);
+    for (let i = 0; i < ffCount; i++) {
+      fireflies.push({
+        x: rand(0, W),
+        y: rand(H * 0.55, H),
+        r: rand(1, 2.2),
+        vx: rand(-0.08, 0.08),
+        vy: rand(-0.05, 0.05),
+        phase: rand(0, Math.PI * 2),
+        speed: rand(0.008, 0.02)
+      });
+    }
+
+    // Два слоя елей-силуэтов (параллакс по глубине)
+    treesFar = buildTreeRow(H * 0.62, H * 0.78, 0.55, 90, 150);
+    treesNear = buildTreeRow(H * 0.78, H * 0.95, 1.0, 70, 130);
   }
 
-  function drawFigure(f, time, px) {
-    const c = Math.max(0.7, Math.min(width, height) / 700) * f.depth, baseY = f.groundF * height, isStopped = f.pausedFor > 0;
-    const walkCycle = isStopped ? 0 : time * 0.0065 + f.phase, bob = isStopped ? 0 : Math.abs(Math.sin(walkCycle)) * 4.2 * c;
-    const tilt = isStopped ? 0.04 * f.dir : Math.sin(walkCycle) * 0.045 * f.dir, legOff = isStopped ? 0 : Math.sin(walkCycle) * 8 * c;
-    ctx.save(); ctx.translate(f.x + px, baseY - bob); ctx.rotate(tilt);
-    ctx.fillStyle = '#06080f'; ctx.strokeStyle = 'rgba(155, 175, 215, 0.28)'; ctx.lineWidth = 1.2 * c;
-    ctx.beginPath(); ctx.moveTo(-7 * c, -28 * c); ctx.lineTo(-10 * c, -4 * c + legOff * 0.45); ctx.lineTo(-5 * c, -4 * c + legOff * 0.45); ctx.lineTo(-3 * c, -28 * c); ctx.closePath(); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(3 * c, -28 * c); ctx.lineTo(5 * c, -4 * c - legOff * 0.45); ctx.lineTo(10 * c, -4 * c - legOff * 0.45); ctx.lineTo(7 * c, -28 * c); ctx.closePath(); ctx.fill();
-    const coatSway = Math.sin(time * 0.0022 + f.phase) * 2.5 * c;
-    ctx.beginPath(); ctx.moveTo(-11 * c, -68 * c); ctx.lineTo(11 * c, -68 * c); ctx.lineTo(18 * c + coatSway, -17 * c); ctx.quadraticCurveTo(0, -21 * c, -18 * c + coatSway, -17 * c); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.arc(0, -77 * c, 8.5 * c, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(-9 * c, -74 * c); ctx.quadraticCurveTo(-2 * c * f.dir, -93 * c, 9 * c, -74 * c); ctx.closePath(); ctx.fill(); ctx.stroke();
-    const flick = 0.82 + 0.18 * Math.sin(time * 0.007 + f.lampFlick), lx = (isStopped ? 21 : 16) * c * f.dir, ly = -38 * c + (isStopped ? -14 * c : 0), glowSize = (isStopped ? 105 : 82) * c;
-    ctx.globalAlpha = 0.9 * flick; ctx.drawImage(lampGlowSprite, lx - glowSize / 2, ly - glowSize / 2, glowSize, glowSize);
-    ctx.globalAlpha = 0.35 * flick; ctx.drawImage(lampGlowSprite, lx - glowSize * 0.7, -8 * c, glowSize * 1.4, glowSize * 0.45);
-    ctx.globalAlpha = 1; ctx.fillStyle = '#fff0c2'; ctx.beginPath(); ctx.arc(lx, ly, 2.8 * c, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
+  function buildTreeRow(minTop, maxTop, alpha, minW, maxH) {
+    const row = [];
+    let x = -40;
+    while (x < W + 40) {
+      const w = rand(minW, minW * 1.8);
+      const h = rand(maxH * 0.7, maxH);
+      row.push({ x, w, h, top: rand(minTop, maxTop), alpha });
+      x += w * rand(0.55, 0.9);
+    }
+    return row;
   }
 
-  function drawFogBand(band, dt, speedMul, px) {
-    for (const f of fogItems) {
-      if (f.band !== band) continue;
-      f.x += f.vx * speedMul * dt;
-      if (f.x - 300 > width + 200) f.x = -300; if (f.x + 300 < -200) f.x = width + 300;
-      ctx.globalAlpha = f.alpha;
-      ctx.drawImage(f.sprite, f.x + px - f.sprite.width * f.scale / 2, f.yf * height - f.sprite.height * f.scale / 2, f.sprite.width * f.scale, f.sprite.height * f.scale);
+  function drawTree(t, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    const cx = t.x + t.w / 2;
+    const baseY = t.top + t.h;
+    // Ствол
+    ctx.fillRect(cx - t.w * 0.04, baseY - t.h * 0.12, t.w * 0.08, t.h * 0.12);
+    // Крона из трёх ярусов
+    for (let i = 0; i < 3; i++) {
+      const layerH = t.h * (0.42 - i * 0.08);
+      const layerW = t.w * (1 - i * 0.22);
+      const layerTop = t.top + t.h * (i * 0.22);
+      ctx.beginPath();
+      ctx.moveTo(cx, layerTop);
+      ctx.lineTo(cx + layerW / 2, layerTop + layerH);
+      ctx.lineTo(cx - layerW / 2, layerTop + layerH);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  function draw(time) {
+    ctx.clearRect(0, 0, W, H);
+
+    // Небо: вертикальный градиент
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#04040a');
+    sky.addColorStop(0.55, '#070710');
+    sky.addColorStop(1, '#0a0a12');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+
+    // Звёзды
+    for (const s of stars) {
+      const tw = reduceMotion ? s.base : s.base + Math.sin(time * s.speed + s.phase) * 0.25;
+      ctx.globalAlpha = Math.max(0.05, tw);
+      ctx.fillStyle = '#cdd6ea';
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fill();
     }
     ctx.globalAlpha = 1;
-  }
 
-  function updateFigure(f, dt) {
-    if (f.pausedFor > 0) {
-      f.pausedFor -= dt;
-      if (f.pausedFor <= 0) { f.pauseTimer = 6 + Math.random() * 11; if (Math.random() < 0.3) f.dir *= -1; }
-    } else {
-      f.x += f.dir * f.speed * dt; f.pauseTimer -= dt;
-      if (f.pauseTimer <= 0 && f.x > width * 0.15 && f.x < width * 0.85) f.pausedFor = 2.0 + Math.random() * 2.2;
+    // Дальний лес
+    for (const t of treesFar) drawTree(t, 'rgba(10,14,26,0.9)');
+    // Туман между слоями
+    const fog = ctx.createLinearGradient(0, H * 0.6, 0, H * 0.85);
+    fog.addColorStop(0, 'rgba(40,50,80,0)');
+    fog.addColorStop(0.5, 'rgba(40,50,80,0.10)');
+    fog.addColorStop(1, 'rgba(40,50,80,0)');
+    ctx.fillStyle = fog;
+    ctx.fillRect(0, H * 0.6, W, H * 0.25);
+
+    // Ближний лес
+    for (const t of treesNear) drawTree(t, 'rgba(4,5,9,0.97)');
+
+    // Светлячки
+    for (const f of fireflies) {
+      if (!reduceMotion) {
+        f.x += f.vx; f.y += f.vy;
+        if (f.x < -10) f.x = W + 10;
+        if (f.x > W + 10) f.x = -10;
+        if (f.y < H * 0.5) f.vy = Math.abs(f.vy);
+        if (f.y > H + 10) f.vy = -Math.abs(f.vy);
+      }
+      const glow = reduceMotion ? 0.6 : 0.35 + Math.sin(time * f.speed + f.phase) * 0.35;
+      const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r * 6);
+      g.addColorStop(0, `rgba(255,190,90,${Math.max(0, glow)})`);
+      g.addColorStop(1, 'rgba(255,190,90,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r * 6, 0, Math.PI * 2);
+      ctx.fill();
     }
-    if (f.x < -60) f.x = width + 60; if (f.x > width + 60) f.x = -60;
+
+    // Виньетка для читаемости текста
+    const vig = ctx.createRadialGradient(W / 2, H * 0.42, H * 0.2, W / 2, H * 0.42, H * 0.95);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(0,0,0,0.55)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
   }
 
-  let prev = performance.now(), running = true;
-  function animate(now) {
+  // ---------- Цикл ----------
+  let running = true;
+  function loop(time) {
     if (!running) return;
-    const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
-    curPX += (targetPX - curPX) * Math.min(1, dt * 4); curPY += (targetPY - curPY) * Math.min(1, dt * 4);
-
-    ctx.drawImage(skyCanvas, 0, 0);
-    ctx.fillStyle = '#dce4f7';
-    for (const st of stars) { ctx.globalAlpha = 0.25 + ((Math.sin(now * 0.001 * st.speed + st.phase) + 1) / 2) * 0.65; ctx.fillRect(st.xf * width + curPX * 4, st.yf * height + curPY * 3, st.p, st.p); }
-    ctx.globalAlpha = 1;
-
-    drawMoon(now, curPX * 8, curPY * 6);
-    for (const tr of treeLayers[0]) drawSpruce(tr, 0, now, curPX * 14);
-    drawFogBand(0, dt, 1, curPX * 16);
-
-    for (const tr of treeLayers[1]) drawSpruce(tr, 1, now, curPX * 24);
-    for (const f of figures) { if (f.depth <= 0.82) { updateFigure(f, dt); drawFigure(f, now, curPX * 26); } }
-    drawFogBand(1, dt, 1.2, curPX * 28);
-
-    for (const cr of crows) { cr.x += cr.vx * dt; if (cr.x < -40) cr.x = width + 40; if (cr.x > width + 40) cr.x = -40; drawCrow(cr, now, curPX * 15); }
-
-    for (const tr of treeLayers[2]) drawSpruce(tr, 2, now, curPX * 38);
-    for (const f of figures) { if (f.depth > 0.82) { updateFigure(f, dt); drawFigure(f, now, curPX * 42); } }
-
-    for (const tr of treeLayers[3]) drawSpruce(tr, 3, now, curPX * 55);
-    drawFogBand(2, dt, 1.5, curPX * 58);
-
-    for (const fl of fireflies) {
-      fl.phase += fl.speed * dt; fl.x += (fl.vx + Math.sin(fl.phase) * 14) * dt; fl.y += fl.vy * dt;
-      if (fl.y < -15) { fl.y = height + 15; fl.x = Math.random() * width; }
-      if (fl.x < -20) fl.x = width + 20; if (fl.x > width + 20) fl.x = -20;
-      ctx.globalAlpha = 0.25 + ((Math.sin(fl.phase * 1.5) + 1) / 2) * 0.75;
-      const sz = 22 * fl.scale;
-      ctx.drawImage(fl.sprite, fl.x + curPX * 48 - sz / 2, fl.y - sz / 2, sz, sz);
-    }
-    ctx.globalAlpha = 1;
-    if (vignette) ctx.drawImage(vignette, 0, 0);
-    requestAnimationFrame(animate);
+    draw(time);
+    if (reduceMotion) return; // один кадр — и стоп
+    requestAnimationFrame(loop);
   }
 
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) running = false;
-    else if (!running) { running = true; prev = performance.now(); requestAnimationFrame(animate); }
+    if (document.hidden) { running = false; }
+    else if (!running && !reduceMotion) { running = true; requestAnimationFrame(loop); }
   });
-  requestAnimationFrame(animate);
+
+  window.addEventListener('resize', () => {
+    resize();
+    if (reduceMotion) draw(0);
+  });
+
+  resize();
+  requestAnimationFrame(loop);
+
+  // ---------- Reveal карточек при скролле ----------
+  const revealEls = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window && !reduceMotion) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          e.target.classList.add('visible');
+          io.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.12 });
+    revealEls.forEach(el => io.observe(el));
+  } else {
+    revealEls.forEach(el => el.classList.add('visible'));
+  }
+
+  // ---------- Wishlist: локальный счётчик (прогрев по плану релиза) ----------
+  const wishBtn = document.querySelector('.btn-wish');
+  if (wishBtn) {
+    const KEY = 'ghostlogic_wishlist';
+    const saved = parseInt(localStorage.getItem(KEY) || '0', 10);
+    if (saved > 0) {
+      wishBtn.textContent = `В желаемом ✓ (${saved})`;
+      wishBtn.classList.add('is-wished');
+    }
+    wishBtn.addEventListener('click', () => {
+      const n = (parseInt(localStorage.getItem(KEY) || '0', 10) || 0) + 1;
+      localStorage.setItem(KEY, String(n));
+      wishBtn.textContent = `В желаемом ✓ (${n})`;
+      wishBtn.classList.add('is-wished');
+    });
+  }
+
+  // ---------- Модалка «Войти по ключу» ----------
+  const modal = document.getElementById('key-modal');
+  const openBtn = document.getElementById('open-key');
+  const closeBtn = document.getElementById('close-key');
+  if (modal && openBtn && closeBtn) {
+    const open = () => { modal.classList.add('open'); modal.setAttribute('aria-hidden', 'false'); };
+    const close = () => { modal.classList.remove('open'); modal.setAttribute('aria-hidden', 'true'); };
+    openBtn.addEventListener('click', open);
+    closeBtn.addEventListener('click', close);
+    modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  }
 })();
