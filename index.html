@@ -11,6 +11,8 @@
 </head>
 <body>
 
+<!-- Два canvas: луна (WebGL) + фон (2D) -->
+<canvas id="moon-canvas" aria-hidden="true"></canvas>
 <canvas id="bg-canvas" aria-hidden="true"></canvas>
 
 <header class="topbar">
@@ -25,13 +27,6 @@
 <main id="top">
 
   <section class="hero">
-    <div class="moon" aria-hidden="true">
-      <span class="crater c1"></span>
-      <span class="crater c2"></span>
-      <span class="crater c3"></span>
-      <span class="crater c4"></span>
-    </div>
-
     <h1 class="main-logo-text">GHOSTLOGIC</h1>
 
     <p class="hero-desc">
