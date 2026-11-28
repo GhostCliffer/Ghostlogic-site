@@ -6,13 +6,13 @@
   if (!logoEl || !canvas) return;
   const ctx = canvas.getContext('2d');
 
-  let dripPoints = [], threads = [], drops = [];
+  let threads = [];
   let w = 0, h = 0;
 
   function scanLetterTips() {
     const rect = logoEl.getBoundingClientRect();
     w = Math.ceil(rect.width);
-    h = Math.ceil(rect.height + 95);
+    h = Math.ceil(rect.height + 36);
     if (w < 10) return;
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -45,70 +45,57 @@
       }
     }
 
-    dripPoints = [];
-    for (let x = 4; x < off.width - 4; x += 3) {
+    const pts = [];
+    for (let x = 3; x < off.width - 3; x += 2) {
       const y = bottomMap[x];
       if (y < 0) continue;
-      if (y >= bottomMap[x - 2] && y >= bottomMap[x + 2]) {
-        if (dripPoints.length === 0 || x - dripPoints[dripPoints.length - 1].x > 11) {
-          dripPoints.push({ x, y: y - 3 });
-        }
+      if (pts.length === 0 || x - pts[pts.length - 1].x > 7) {
+        pts.push({ x, y: y - 2 });
       }
     }
 
-    threads = dripPoints.map((pt, i) => ({
-      x: pt.x, y: pt.y,
-      len: 4 + (i % 5) * 4,
-      maxLen: 22 + Math.random() * 44,
-      speed: 3.5 + Math.random() * 5.5,
-      width: 1.6 + Math.random() * 1.6,
-      phase: Math.random() * Math.PI * 2,
-      waiting: Math.random() * 3
+    // Короткие густые подтёки прямо под буквами, без длинных соплей
+    threads = pts.map((pt, i) => ({
+      x: pt.x,
+      y: pt.y,
+      baseLen: 4 + (i % 4) * 2.5,
+      amp: 4 + Math.random() * 9,
+      speed: 0.7 + Math.random() * 0.9,
+      width: 2.0 + Math.random() * 1.6,
+      phase: Math.random() * Math.PI * 2
     }));
   }
 
-  let lastT = performance.now();
   function renderBlood(now) {
-    const dt = Math.min(0.05, (now - lastT) / 1000);
-    lastT = now;
-
     if (w > 0 && threads.length > 0) {
       ctx.clearRect(0, 0, w, h);
+      const tSec = now * 0.001;
 
       for (let i = 0; i < threads.length; i++) {
         const t = threads[i];
-        if (t.waiting > 0) {
-          t.waiting -= dt;
-        } else {
-          t.len += t.speed * dt;
-          if (t.len >= t.maxLen) {
-            drops.push({ x: t.x, y: t.y + t.len, vy: 28 + Math.random() * 25, r: t.width * 0.85, alpha: 0.95 });
-            t.len = 3; t.maxLen = 20 + Math.random() * 46;
-            t.speed = 3.2 + Math.random() * 5; t.waiting = 0.8 + Math.random() * 3.5;
-          }
-        }
-
-        const sway = Math.sin(now * 0.0015 + t.phase) * 0.6;
-        const tipX = t.x + sway, tipY = t.y + t.len;
+        const pulse = (Math.sin(tSec * t.speed + t.phase) + 1) * 0.5;
+        const len = t.baseLen + pulse * t.amp;
+        const tipX = t.x;
+        const tipY = t.y + len;
 
         const grad = ctx.createLinearGradient(t.x, t.y, tipX, tipY);
-        grad.addColorStop(0, '#590101'); grad.addColorStop(0.65, '#960303'); grad.addColorStop(1, '#cc0808');
+        grad.addColorStop(0, '#630101');
+        grad.addColorStop(0.6, '#9e0303');
+        grad.addColorStop(1, '#c90606');
 
-        ctx.strokeStyle = grad; ctx.lineWidth = t.width; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(t.x, t.y); ctx.quadraticCurveTo(t.x, t.y + t.len * 0.55, tipX, tipY); ctx.stroke();
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = t.width;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(t.x, t.y);
+        ctx.lineTo(tipX, tipY);
+        ctx.stroke();
 
-        ctx.fillStyle = '#bd0606';
-        ctx.beginPath(); ctx.arc(tipX, tipY, t.width * 0.72, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#bd0505';
+        ctx.beginPath();
+        ctx.arc(tipX, tipY, t.width * 0.65, 0, Math.PI * 2);
+        ctx.fill();
       }
-
-      for (let i = drops.length - 1; i >= 0; i--) {
-        const d = drops[i];
-        d.vy += 120 * dt; d.y += d.vy * dt; d.alpha -= 1.35 * dt;
-        if (d.alpha <= 0 || d.y > h) { drops.splice(i, 1); continue; }
-        ctx.globalAlpha = d.alpha; ctx.fillStyle = '#b80606';
-        ctx.beginPath(); ctx.ellipse(d.x, d.y, d.r * 0.8, d.r * 1.45, 0, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.globalAlpha = 1;
     }
     requestAnimationFrame(renderBlood);
   }
@@ -116,7 +103,7 @@
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(() => { scanLetterTips(); requestAnimationFrame(renderBlood); });
   } else {
-    setTimeout(() => { scanLetterTips(); requestAnimationFrame(renderBlood); }, 400);
+    setTimeout(() => { scanLetterTips(); requestAnimationFrame(renderBlood); }, 300);
   }
 })();
 (function initLivingForest() {
@@ -224,7 +211,6 @@
     return c;
   }
 
-  // Один фиксированный спрайт на каждый вариант — 0 мигания!
   const spruceSet = [];
   for (let layer = 0; layer < 4; layer++) {
     const variants = [];
@@ -250,40 +236,93 @@
   }
   const fogSprites = [bakeFogBlob(11, 360), bakeFogBlob(12, 420), bakeFogBlob(13, 480)];
 
-  function bakeMoon(p) {
+  /* Настоящая Луна: попиксельный процедурный рельеф лунных морей, без кружочков */
+  function bakeRealisticMoon(p) {
     const size = Math.ceil(p * 5.2);
     const c = document.createElement('canvas');
     c.width = c.height = size;
     const r = c.getContext('2d');
     const cx = size / 2;
 
-    // Широкое атмосферное лунное свечение по небу и лесу
-    const wideGlow = r.createRadialGradient(cx, cx, p * 0.8, cx, cx, p * 2.55);
-    wideGlow.addColorStop(0, 'rgba(195, 210, 240, 0.36)');
-    wideGlow.addColorStop(0.35, 'rgba(130, 150, 195, 0.14)');
-    wideGlow.addColorStop(0.7, 'rgba(80, 98, 140, 0.05)');
-    wideGlow.addColorStop(1, 'rgba(80, 98, 140, 0)');
+    // 1. Широкое холодное свечение атмосферы
+    const wideGlow = r.createRadialGradient(cx, cx, p * 0.85, cx, cx, p * 2.55);
+    wideGlow.addColorStop(0, 'rgba(195, 212, 242, 0.38)');
+    wideGlow.addColorStop(0.35, 'rgba(125, 148, 195, 0.14)');
+    wideGlow.addColorStop(0.7, 'rgba(75, 95, 140, 0.05)');
+    wideGlow.addColorStop(1, 'rgba(75, 95, 140, 0)');
     r.fillStyle = wideGlow; r.fillRect(0, 0, size, size);
 
-    const halo = r.createRadialGradient(cx, cx, p * 0.9, cx, cx, p * 1.45);
-    halo.addColorStop(0, 'rgba(225, 234, 250, 0.58)');
-    halo.addColorStop(1, 'rgba(160, 175, 210, 0)');
+    const halo = r.createRadialGradient(cx, cx, p * 0.94, cx, cx, p * 1.42);
+    halo.addColorStop(0, 'rgba(230, 238, 252, 0.62)');
+    halo.addColorStop(1, 'rgba(160, 178, 212, 0)');
     r.fillStyle = halo; r.fillRect(0, 0, size, size);
 
-    const disc = r.createRadialGradient(cx - p * 0.3, cx - p * 0.3, p * 0.15, cx, cx, p);
-    disc.addColorStop(0, '#f2f5fc'); disc.addColorStop(0.7, '#c2cbe0'); disc.addColorStop(1, '#8e98b0');
-    r.fillStyle = disc; r.beginPath(); r.arc(cx, cx, p, 0, Math.PI * 2); r.fill();
+    // 2. Попиксельный диск настоящей Луны с плавными пятнами лунных морей
+    const dSize = Math.ceil(p * 2);
+    const discCanvas = document.createElement('canvas');
+    discCanvas.width = discCanvas.height = dSize;
+    const dctx = discCanvas.getContext('2d');
+    const img = dctx.createImageData(dSize, dSize);
+    const data = img.data;
 
-    const rnd = mulberry32(42);
-    r.globalAlpha = 0.16; r.fillStyle = '#4d5568';
-    for (let i = 0; i < 13; i++) {
-      const a = rnd() * Math.PI * 2, d = rnd() * p * 0.75;
-      r.beginPath(); r.arc(cx + Math.cos(a) * d, cx + Math.sin(a) * d, p * (0.06 + rnd() * 0.13), 0, Math.PI * 2); r.fill();
+    function hash2(ix, iy) {
+      let n = Math.imul(ix, 374761393) + Math.imul(iy, 668265263);
+      n = (n ^ (n >>> 13)) * 1274126177;
+      return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
     }
-    r.globalAlpha = 1;
+    function smoothNoise(x, y) {
+      const ix = Math.floor(x), iy = Math.floor(y);
+      const fx = x - ix, fy = y - iy;
+      const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+      const a = hash2(ix, iy), b = hash2(ix + 1, iy);
+      const c1 = hash2(ix, iy + 1), d = hash2(ix + 1, iy + 1);
+      return a + (b - a) * ux + (c1 - a) * uy + (a - b - c1 + d) * ux * uy;
+    }
+    function fbm(x, y) {
+      let v = 0, amp = 0.5, freq = 1;
+      for (let o = 0; o < 5; o++) {
+        v += smoothNoise(x * freq, y * freq) * amp;
+        freq *= 2.05; amp *= 0.5;
+      }
+      return v;
+    }
+
+    const rMax = p;
+    for (let py = 0; py < dSize; py++) {
+      for (let px = 0; px < dSize; px++) {
+        const dx = px - rMax, dy = py - rMax;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist > rMax) continue;
+
+        const nx = dx / rMax, ny = dy / rMax;
+        // Сферическое искажение текстуры на шаре
+        const z = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+        const tx = nx / (z + 0.65) * 2.4 + 4.1;
+        const ty = ny / (z + 0.65) * 2.4 + 7.3;
+
+        const maria = fbm(tx, ty);
+        const detail = fbm(tx * 3.8 + 11, ty * 3.8 + 5);
+        // Лёгкое затемнение к краям сферы (лимб) + объёмный свет слева сверху
+        const limb = Math.pow(z, 0.38);
+        const light = 0.85 + 0.15 * (-nx * 0.6 - ny * 0.5 + z * 0.6);
+
+        let shade = (0.62 + maria * 0.34 + (detail - 0.5) * 0.14) * limb * light;
+        shade = Math.max(0.28, Math.min(1.0, shade));
+
+        const idx = (py * dSize + px) * 4;
+        data[idx]     = Math.round(212 * shade + 18);
+        data[idx + 1] = Math.round(218 * shade + 20);
+        data[idx + 2] = Math.round(232 * shade + 24);
+        // Мягкое сглаживание самого края Луны (1.5px)
+        const edgeAlpha = dist > rMax - 1.5 ? Math.max(0, (rMax - dist) / 1.5) : 1;
+        data[idx + 3] = Math.round(255 * edgeAlpha);
+      }
+    }
+    dctx.putImageData(img, 0, 0);
+    r.drawImage(discCanvas, cx - p, cx - p);
     return c;
   }
-  const moonSprite = bakeMoon(110);
+  const moonSprite = bakeRealisticMoon(115);
 
   function bakeGlow(rgb) {
     const c = document.createElement('canvas');
@@ -302,10 +341,9 @@
 
   const moonWisps = [];
   for (let i = 0; i < 3; i++) {
-    moonWisps.push({ sprite: bakeFogBlob(31 + i, 300), y: 0.2 + i * 0.3, speed: 6 + i * 3.5, alpha: 0.35 + i * 0.1 });
+    moonWisps.push({ sprite: bakeFogBlob(31 + i, 300), y: 0.2 + i * 0.3, speed: 6 + i * 3.5, alpha: 0.28 + i * 0.08 });
   }
-
-  let stars = [], fogItems = [], figures = [], birds = [], fireflies = [];
+  let stars = [], fogItems = [], figures = [], crows = [], fireflies = [];
   let skyCanvas = null, vignette = null;
   let moonX = 0, moonY = 0, moonR = 68;
   let sceneInitialized = false;
@@ -322,7 +360,6 @@
       fogItems.push({ x: rnd() * width, yf: 0.34 + rnd() * 0.52, sprite: fogSprites[i % 3], scale: 1.2 + rnd() * 2.2, vx: (rnd() < 0.5 ? -1 : 1) * (6 + rnd() * 12), alpha: 0.5 + rnd() * 0.5, band: i % 3 });
     }
 
-    // Путники с фонариками (идут непрерывно и не сбрасываются при скролле)
     figures = [];
     const figCount = isMobile ? 5 : 7;
     for (let i = 0; i < figCount; i++) {
@@ -340,12 +377,13 @@
       });
     }
 
-    birds = [];
-    for (let i = 0; i < 3; i++) {
-      birds.push({ x: rnd() * width, yf: 0.12 + rnd() * 0.15, vx: (rnd() < 0.5 ? -1 : 1) * (16 + rnd() * 14), phase: rnd() * Math.PI * 2, flap: 1.8 + rnd() * 1.2, scale: 0.7 + rnd() * 0.5 });
-    }
+    // Вороны (2 крупные на среднем плане и 1 вдалеке)
+    crows = [
+      { x: width * 0.25, yf: 0.18, vx: 34, phase: 0.4, flap: 5.2, scale: 1.05 },
+      { x: width * 0.78, yf: 0.24, vx: -28, phase: 2.1, flap: 4.8, scale: 0.85 },
+      { x: width * 0.55, yf: 0.13, vx: 22, phase: 4.0, flap: 5.6, scale: 0.65 }
+    ];
 
-    // Светлячки по всему лесу (от верха до низа)
     fireflies = [];
     const flyCount = isMobile ? 34 : 58;
     for (let i = 0; i < flyCount; i++) {
@@ -362,6 +400,7 @@
     }
     sceneInitialized = true;
   }
+
   function updateCanvasSize() {
     width = window.innerWidth;
     height = window.innerHeight;
@@ -375,7 +414,6 @@
     moonX = width * 0.5;
     moonY = height * 0.19;
 
-    // Небо с мягким лунным градиентом
     skyCanvas = document.createElement('canvas');
     skyCanvas.width = width; skyCanvas.height = height;
     const sctx = skyCanvas.getContext('2d');
@@ -396,14 +434,8 @@
     if (!sceneInitialized) buildSceneOnce();
   }
 
-  let lastW = 0;
-  window.addEventListener('resize', () => {
-    // При скролле на планшете меняется только высота — обновляем холст БЕЗ сброса людей!
-    updateCanvasSize();
-    lastW = width;
-  });
+  window.addEventListener('resize', updateCanvasSize);
   updateCanvasSize();
-  lastW = width;
 
   function makeTrees(layer, count, rnd) {
     const trees = [];
@@ -439,7 +471,6 @@
     const groundY = tree.groundF * height;
     const scale = (tree.hF * height) / SPR_H;
 
-    // У каждого дерева своя фаза, частота и амплитуда — качаются вразнобой
     const sway = Math.sin(time * 0.0007 * tree.swaySpeed + tree.phase) * tree.swayAmp
                + Math.sin(time * 0.0013 * tree.swaySpeed + tree.phase * 1.7) * (tree.swayAmp * 0.35);
 
@@ -452,12 +483,12 @@
   }
 
   function drawMoon(time, px, py) {
-    const mx = moonX + px, my = moonY + py, breathe = 0.94 + 0.06 * Math.sin(time * 0.0006);
+    const mx = moonX + px, my = moonY + py, breathe = 0.95 + 0.05 * Math.sin(time * 0.0006);
     ctx.globalAlpha = breathe;
     const scale = moonR / (moonSprite.width / 5.2), size = moonSprite.width * scale;
     ctx.drawImage(moonSprite, mx - size / 2, my - size / 2, size, size);
 
-    ctx.save(); ctx.beginPath(); ctx.arc(mx, my, moonR * 0.98, 0, Math.PI * 2); ctx.clip();
+    ctx.save(); ctx.beginPath(); ctx.arc(mx, my, moonR * 0.99, 0, Math.PI * 2); ctx.clip();
     for (const wisp of moonWisps) {
       const wy = my - moonR + (wisp.y * 2 * moonR) % (moonR * 2.4);
       const wx = ((time * wisp.speed * 0.001 * 18) % (moonR * 4)) - moonR * 2 + mx;
@@ -465,6 +496,60 @@
       ctx.drawImage(wisp.sprite, wx - moonR * 1.6, wy - moonR * 0.8, moonR * 3.2, moonR * 1.6);
     }
     ctx.restore(); ctx.globalAlpha = 1;
+  }
+  /* Реалистичный силуэт летящей вороны (корпус, голова с клювом, веерный хвост и машущие крылья) */
+  function drawCrow(c, time, px) {
+    const dir = c.vx >= 0 ? 1 : -1;
+    const flapPhase = time * 0.001 * c.flap + c.phase;
+    // Асимметричный взмах: резкий удар вниз, плавный подъём
+    const beat = Math.sin(flapPhase) + 0.25 * Math.sin(flapPhase * 2);
+    const bx = c.x + px;
+    const by = c.yf * height + Math.sin(time * 0.0018 + c.phase) * 9 - beat * 2.2 * c.scale;
+    const s = c.scale;
+
+    ctx.save();
+    ctx.translate(bx, by);
+    ctx.scale(dir * s, s);
+    ctx.fillStyle = '#05060b';
+
+    // Корпус, голова с клювом и раскрытый хвост вороны
+    ctx.beginPath();
+    ctx.moveTo(13, -1.5);             // кончик клюва
+    ctx.lineTo(8.5, -3.2);            // лоб
+    ctx.quadraticCurveTo(5, -4.5, 1, -3); // шея и спина
+    ctx.lineTo(-9, -1.5);             // основание хвоста
+    ctx.lineTo(-16, -4.2);            // верхний край веера хвоста
+    ctx.lineTo(-14.5, 0);
+    ctx.lineTo(-16, 3.8);             // нижний край веера хвоста
+    ctx.lineTo(-8.5, 1.8);
+    ctx.quadraticCurveTo(0, 4.2, 7.5, 0.8); // грудка
+    ctx.lineTo(13, -0.5);             // нижняя челюсть клюва
+    ctx.closePath();
+    ctx.fill();
+
+    // Дальнее крыло (чуть смещено и темнее)
+    const farTipY = -beat * 14 - 4;
+    const farMidY = -beat * 7 - 3;
+    ctx.beginPath();
+    ctx.moveTo(3, -2.5);
+    ctx.quadraticCurveTo(-1, farMidY, -11, farTipY);
+    ctx.quadraticCurveTo(-6, farMidY + 3.5, -3, -1.5);
+    ctx.closePath();
+    ctx.fill();
+
+    // Ближнее крыло с выраженным изгибом сустава и маховыми перьями
+    const nearTipY = -beat * 17 + 1;
+    const nearJointY = -beat * 9 - 2;
+    ctx.beginPath();
+    ctx.moveTo(4.5, -1);
+    ctx.quadraticCurveTo(2, nearJointY, -12, nearTipY);
+    ctx.lineTo(-10, nearTipY + 2.5);
+    ctx.lineTo(-7.5, nearTipY + 1.5);
+    ctx.quadraticCurveTo(-3, nearJointY + 5, -3.5, 0.5);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.restore();
   }
 
   function drawFigure(f, time, px) {
@@ -497,7 +582,6 @@
     ctx.beginPath(); ctx.arc(0, -77 * c, 8.5 * c, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.moveTo(-9 * c, -74 * c); ctx.quadraticCurveTo(-2 * c * f.dir, -93 * c, 9 * c, -74 * c); ctx.closePath(); ctx.fill(); ctx.stroke();
 
-    // Яркий тёплый фонарь в руке + световое пятно на земле под ногами
     const flick = 0.82 + 0.18 * Math.sin(time * 0.007 + f.lampFlick);
     const lx = (isStopped ? 21 : 16) * c * f.dir;
     const ly = -38 * c + (isStopped ? -14 * c : 0);
@@ -513,12 +597,6 @@
     ctx.beginPath(); ctx.arc(lx, ly, 2.8 * c, 0, Math.PI * 2); ctx.fill();
 
     ctx.restore();
-  }
-  function drawBird(b, time, px) {
-    const wingY = Math.sin(time * 0.004 * b.flap + b.phase) * 5 * b.scale;
-    const bx = b.x + px, by = b.yf * height + Math.sin(time * 0.002 + b.phase) * 6;
-    ctx.strokeStyle = 'rgba(8, 10, 16, 0.9)'; ctx.lineWidth = 2 * b.scale; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(bx - 9 * b.scale, by + wingY); ctx.quadraticCurveTo(bx - 4 * b.scale, by - wingY * 0.6, bx, by); ctx.quadraticCurveTo(bx + 4 * b.scale, by - wingY * 0.6, bx + 9 * b.scale, by + wingY); ctx.stroke();
   }
 
   function drawFogBand(band, dt, speedMul, px) {
@@ -561,31 +639,27 @@
 
     drawMoon(now, curPX * 8, curPY * 6);
 
-    // Слой 0 (дальние ели)
-    for (const tr of treeLayers[0]) drawSpruce(tr, 0, now, curPX * 14);
+    for (const tr of treeLayers) drawSpruce(tr, 0, now, curPX * 14);
     drawFogBand(0, dt, 1, curPX * 16);
 
-    // Слой 1 + дальние путники с фонарями
-    for (const tr of treeLayers[1]) drawSpruce(tr, 1, now, curPX * 24);
+    for (const tr of treeLayers) drawSpruce(tr, 1, now, curPX * 24);
     for (const f of figures) { if (f.depth <= 0.82) { updateFigure(f, dt); drawFigure(f, now, curPX * 26); } }
     drawFogBand(1, dt, 1.2, curPX * 28);
 
-    // Птицы
-    for (const b of birds) {
-      b.x += b.vx * dt;
-      if (b.x < -30) b.x = width + 30; if (b.x > width + 30) b.x = -30;
-      drawBird(b, now, curPX * 12);
+    // Вороны на фоне луны и ночного неба
+    for (const cr of crows) {
+      cr.x += cr.vx * dt;
+      if (cr.x < -40) cr.x = width + 40;
+      if (cr.x > width + 40) cr.x = -40;
+      drawCrow(cr, now, curPX * 15);
     }
 
-    // Слой 2 + ближние путники с фонарями
-    for (const tr of treeLayers[2]) drawSpruce(tr, 2, now, curPX * 38);
+    for (const tr of treeLayers) drawSpruce(tr, 2, now, curPX * 38);
     for (const f of figures) { if (f.depth > 0.82) { updateFigure(f, dt); drawFigure(f, now, curPX * 42); } }
 
-    // Слой 3 (ближние крупные ели) + туман
-    for (const tr of treeLayers[3]) drawSpruce(tr, 3, now, curPX * 55);
+    for (const tr of treeLayers) drawSpruce(tr, 3, now, curPX * 55);
     drawFogBand(2, dt, 1.5, curPX * 58);
 
-    // Светлячки по всему лесу
     for (const fl of fireflies) {
       fl.phase += fl.speed * dt;
       fl.x += (fl.vx + Math.sin(fl.phase) * 14) * dt;
