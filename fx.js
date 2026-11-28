@@ -1,584 +1,421 @@
-'use strict';
+/* ============================================================
+   GHOSTLOGIC • fx.js
+   Три слоя: WebGL-луна → Canvas-лес со снегом → Canvas-снег/огоньки
+   ============================================================ */
 
-/* ---------- 1. КРОВЬ: нити из-под всех букв ---------- */
-(function blood() {
-  const dripsContainer = document.getElementById('drips-container');
-  if (!dripsContainer) return;
-  const totalDrips = 38;
-  for (let i = 0; i < totalDrips; i++) {
-    const thread = document.createElement('div');
-    thread.classList.add('blood-thread');
-    const basePercent = (i / totalDrips) * 96 + 1.5;
-    const jitter = (Math.random() - 0.5) * 1.5;
-    const leftPos = Math.max(1, Math.min(98, basePercent + jitter));
-    const width = 2.5 + Math.random() * 3;
-    const maxLen = 18 + Math.random() * 34;
-    const duration = 3.2 + Math.random() * 4.5;
-    thread.style.left = leftPos + '%';
-    thread.style.width = width + 'px';
-    thread.style.setProperty('--max-len', maxLen + 'px');
-    thread.style.animationDuration = duration + 's';
-    thread.style.animationDelay = (-Math.random() * duration) + 's';
-    dripsContainer.appendChild(thread);
+(function () {
+  'use strict';
+
+  const moonCanvas = document.getElementById('moon-canvas');
+  const forestCanvas = document.getElementById('forest-canvas');
+  const snowCanvas = document.getElementById('snow-canvas');
+
+  const gl = moonCanvas.getContext('webgl') || moonCanvas.getContext('experimental-webgl');
+  const fctx = forestCanvas.getContext('2d');
+  const sctx = snowCanvas.getContext('2d');
+
+  let W = 0, H = 0, DPR = 1;
+  let time = 0;
+
+  const snowflakes = [];
+  const fireflies = [];
+  const trees = [];
+
+  // ========== WebGL: Луна ==========
+  const moonVertSrc = `
+    attribute vec2 a_position;
+    void main() { gl_Position = vec4(a_position, 0.0, 1.0); }
+  `;
+
+  const moonFragSrc = `
+    precision mediump float;
+    uniform vec2 u_resolution;
+    uniform vec2 u_moonCenter;
+    uniform float u_moonRadius;
+    uniform float u_time;
+
+    vec3 mod289(vec3 x){return x-floor(x*(1.0/289.0))*289.0;}
+    vec2 mod289(vec2 x){return x-floor(x*(1.0/289.0))*289.0;}
+    vec3 permute(vec3 x){return mod289(((x*34.0)+1.0)*x);}
+    float snoise(vec2 v){
+      const vec4 C=vec4(0.211324865405187,0.366025403784439,
+                       -0.577350269189626,0.024390243902439);
+      vec2 i=floor(v+dot(v,C.yy));
+      vec2 x0=v-i+dot(i,C.xx);
+      vec2 i1=(x0.x>x0.y)?vec2(1.0,0.0):vec2(0.0,1.0);
+      vec4 x12=x0.xyxy+C.xxzz; x12.xy-=i1;
+      i=mod289(i);
+      vec3 p=permute(permute(i.y+vec3(0.0,i1.y,1.0))+i.x+vec3(0.0,i1.x,1.0));
+      vec3 m=max(0.5-vec3(dot(x0,x0),dot(x12.xy,x12.xy),dot(x12.zw,x12.zw)),0.0);
+      m=m*m; m=m*m;
+      vec3 x=2.0*fract(p*C.www)-1.0;
+      vec3 h=abs(x)-0.5;
+      vec3 ox=floor(x+0.5);
+      vec3 a0=x-ox;
+      m*=1.79284291400159-0.85373472095314*(a0*a0+h*h);
+      vec3 g;
+      g.x=a0.x*x0.x+h.x*x0.y;
+      g.yz=a0.yz*x12.xz+h.yz*x12.yw;
+      return 130.0*dot(m,g);
+    }
+
+    void main(){
+      vec2 uv = gl_FragCoord.xy;
+      vec2 d = uv - u_moonCenter;
+      float dist = length(d);
+
+      if(dist > u_moonRadius * 2.5) discard;
+
+      // Свечение вокруг луны (атмосфера)
+      float glow = 1.0 - smoothstep(u_moonRadius * 0.9, u_moonRadius * 2.5, dist);
+      vec3 glowCol = vec3(0.75, 0.82, 0.95) * glow * 0.35;
+
+      vec2 mUV = d / u_moonRadius;
+      float inside = 1.0 - smoothstep(0.98, 1.02, dist / u_moonRadius);
+
+      // Кратеры
+      float n1 = snoise(mUV * 3.0);
+      float n2 = snoise(mUV * 6.0 + 10.0);
+      float n3 = snoise(mUV * 12.0 + 20.0);
+      float n4 = snoise(mUV * 24.0 + 30.0);
+      float craters = n1*0.5 + n2*0.25 + n3*0.125 + n4*0.0625;
+
+      float maria = snoise(mUV * 1.8 + 5.0);
+
+      vec3 highland = vec3(0.88, 0.90, 0.95);
+      vec3 lowland  = vec3(0.60, 0.64, 0.72);
+      vec3 craterD  = vec3(0.48, 0.52, 0.60);
+
+      vec3 col = mix(highland, lowland, smoothstep(-0.1, 0.3, maria));
+      col = mix(col, craterD, smoothstep(0.15, 0.5, craters) * 0.6);
+
+      // Освещение (свет слева-сверху)
+      vec3 lightDir = normalize(vec3(-0.6, 0.5, 0.8));
+      vec3 normal = vec3(mUV, sqrt(max(0.0, 1.0 - dot(mUV,mUV))));
+      float diff = max(dot(normal, lightDir), 0.0);
+      col *= (0.3 + diff * 0.85);
+
+      // Мягкий край
+      col = mix(col, glowCol, 1.0 - inside);
+      float alpha = max(glow * 0.6, inside);
+
+      gl_FragColor = vec4(col + glowCol, alpha);
+    }
+  `;
+
+  let moonProg, moonPosBuf;
+  let uMoonCenter, uMoonRadius, uMoonTime, uMoonRes;
+
+  function compileShader(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      console.error(gl.getShaderInfoLog(s));
+      return null;
+    }
+    return s;
   }
-})();
 
-/* ---------- 2. ФОН ---------- */
-const canvas = document.getElementById('bg-canvas');
-const ctx = canvas.getContext('2d');
+  function initMoon() {
+    if (!gl) return;
+    const vs = compileShader(gl.VERTEX_SHADER, moonVertSrc);
+    const fs = compileShader(gl.FRAGMENT_SHADER, moonFragSrc);
+    moonProg = gl.createProgram();
+    gl.attachShader(moonProg, vs);
+    gl.attachShader(moonProg, fs);
+    gl.linkProgram(moonProg);
 
-const isMobile = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768;
-const DPR_CAP = isMobile ? 1.25 : 1.5;
+    moonPosBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, moonPosBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
 
-function mulberry32(a) {
-  return function () {
-    a |= 0; a = (a + 0x6D2B79F5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+    const posLoc = gl.getAttribLocation(moonProg, 'a_position');
+    gl.enableVertexAttribArray(posLoc);
+    gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
 
-let width = 0, height = 0;
-let quality = isMobile ? 0.75 : 1.0;
+    uMoonCenter = gl.getUniformLocation(moonProg, 'u_moonCenter');
+    uMoonRadius = gl.getUniformLocation(moonProg, 'u_moonRadius');
+    uMoonTime = gl.getUniformLocation(moonProg, 'u_time');
+    uMoonRes = gl.getUniformLocation(moonProg, 'u_resolution');
+  }
 
-/* ---------- Спрайты елей: пряди хвои, не конусы ---------- */
-const SPR_W = 240, SPR_H = 400;
+  function drawMoon() {
+    if (!gl || !moonProg) return;
+    gl.viewport(0, 0, moonCanvas.width, moonCanvas.height);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.useProgram(moonProg);
 
-const Palettes = [
-  { trunk: '#2a3247', p: 46, r: 56, b: 84, jit: 26, alpha: 0.92 },
-  { trunk: '#161c2b', p: 26, r: 32, b: 50, jit: 18, alpha: 0.95 },
-  { trunk: '#0a0d15', p: 13, r: 16, b: 26, jit: 10, alpha: 1.0  },
-  { trunk: '#020306', p: 5,  r: 6,  b: 11, jit: 4,  alpha: 1.0  }
-];
+    // Луна по центру верхней трети — БОЛЬШАЯ
+    const moonX = W * 0.5;
+    const moonY = H * 0.22;
+    const moonR = Math.min(W, H) * 0.18;
 
-function bakeSpruce(seed, pal) {
-  const rnd = mulberry32(seed);
-  const c = document.createElement('canvas');
-  c.width = SPR_W; c.height = SPR_H;
-  const r = c.getContext('2d');
-  r.lineCap = 'round';
-  const cx = SPR_W / 2, base = SPR_H - 2;
-  const H = SPR_H * (0.88 + rnd() * 0.12);
-  const trunkW = SPR_W * 0.035;
+    gl.uniform2f(uMoonCenter, moonX * DPR, moonY * DPR);
+    gl.uniform1f(uMoonRadius, moonR * DPR);
+    gl.uniform1f(uMoonTime, time * 0.001);
+    gl.uniform2f(uMoonRes, W * DPR, H * DPR);
 
-  r.fillStyle = pal.trunk;
-  r.beginPath();
-  r.moveTo(cx - trunkW / 2, base);
-  r.quadraticCurveTo(cx - trunkW * 0.2, base - H * 0.55, cx - 1.4, base - H + 8);
-  r.lineTo(cx + 1.4, base - H + 8);
-  r.quadraticCurveTo(cx + trunkW * 0.2, base - H * 0.55, cx + trunkW / 2, base);
-  r.closePath();
-  r.fill();
+    gl.bindBuffer(gl.ARRAY_BUFFER, moonPosBuf);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
 
-  const tiers = 13 + Math.floor(rnd() * 4);
-  const maxHalf = SPR_W * 0.44;
+  // ========== 2D: Лес ==========
 
-  for (let i = 0; i < tiers; i++) {
-    const t = i / (tiers - 1);
-    const y = base - H + t * H * 0.985;
-    const half = maxHalf * (0.10 + Math.pow(t, 0.8) * 0.95) * (0.86 + rnd() * 0.22);
-    const droop = H * (0.03 + 0.055 * t);
-    const strands = Math.round(8 + t * 18);
+  function rand(a, b) { return a + Math.random() * (b - a); }
 
-    for (let s = 0; s < strands; s++) {
-      const side = rnd() < 0.5 ? -1 : 1;
-      const frac = (s + 0.5) / strands;
-      const len = half * (0.35 + 0.75 * Math.sqrt(frac)) * (0.78 + rnd() * 0.34);
-      const sx = cx + (rnd() - 0.5) * 5;
-      const sy = y - rnd() * droop * 0.55;
-      const ex = sx + side * len;
-      const ey = sy + droop * (0.3 + frac * 0.95);
+  function gustWind(t, phase) {
+    return Math.sin(t * 0.0007 + phase) * 0.6
+         + Math.sin(t * 0.0019 + phase * 1.7) * 0.3
+         + Math.sin(t * 0.0047 + phase * 2.3) * 0.1;
+  }
 
-      const j = (rnd() - 0.5) * pal.jit;
-      r.strokeStyle = 'rgba(' + ((pal.p + j) | 0) + ',' + ((pal.r + j) | 0) + ',' + ((pal.b + j) | 0) + ',' + pal.alpha + ')';
-      r.lineWidth = (1.4 + t * 2.6) * (0.75 + rnd() * 0.55);
-      r.beginPath();
-      r.moveTo(sx, sy);
-      r.quadraticCurveTo(sx + side * len * 0.42, sy + droop * 0.3, ex, ey);
-      r.stroke();
+  function buildScene() {
+    // Огоньки между деревьями
+    fireflies.length = 0;
+    for (let i = 0, n = Math.floor(W / 45); i < n; i++) {
+      fireflies.push({
+        x: rand(0, W), y: rand(H * 0.55, H * 0.95),
+        r: rand(1.5, 3),
+        phase: rand(0, Math.PI * 2),
+        speed: rand(0.008, 0.02),
+        drift: rand(-0.15, 0.15)
+      });
+    }
 
-      const k = 1 + Math.floor(rnd() * 4);
-      r.lineWidth = 0.7 + rnd() * 1.1;
-      for (let q = 0; q < k; q++) {
-        r.beginPath();
-        r.moveTo(ex, ey);
-        r.lineTo(ex + side * (3 + rnd() * 8), ey + (2 + rnd() * 9));
-        r.stroke();
+    // Деревья — 4 слоя для глубины
+    trees.length = 0;
+    const LAYERS = 4;
+    for (let layer = 0; layer < LAYERS; layer++) {
+      const baseY = H * (0.55 + layer * 0.12);
+      const spacing = 70 - layer * 12;
+      const count = Math.floor(W / spacing) + 3;
+      for (let i = 0; i < count; i++) {
+        const x = i * spacing + rand(-20, 20) + (layer % 2 ? spacing * 0.5 : 0);
+        const h = rand(140, 260) - layer * 25;
+        const w = rand(50, 90) - layer * 8;
+        const lean = rand(-0.06, 0.06);
+        const hue = 200 + layer * 6 + rand(-8, 8);
+        const sat = 18 + layer * 4 + rand(-5, 5);
+        const light = 5 + layer * 2 + rand(-2, 2);
+
+        trees.push({
+          x, y: baseY + rand(-10, 10),
+          w, h, layer, lean,
+          windPhase: rand(0, Math.PI * 2),
+          windAmp: rand(0.02, 0.055) * (layer + 1) * 0.5,
+          alpha: 0.45 + layer * 0.15,
+          hue, sat, light,
+          snowAmount: rand(0.6, 1.0) // сколько снега на ветках
+        });
+      }
+    }
+    trees.sort((a, b) => a.layer - b.layer);
+
+    // Снежинки
+    snowflakes.length = 0;
+    const snowCount = Math.floor(W * H / 2500);
+    for (let i = 0; i < snowCount; i++) {
+      snowflakes.push({
+        x: rand(0, W),
+        y: rand(-H, H),
+        r: rand(0.8, 2.5),
+        vx: rand(-0.3, 0.3),
+        vy: rand(0.5, 1.8),
+        wobble: rand(0, Math.PI * 2),
+        wobbleSpeed: rand(0.01, 0.03)
+      });
+    }
+  }
+
+  function drawTree(t) {
+    const wind = gustWind(time, t.windPhase) * t.windAmp * t.h;
+    const cx = t.x + t.w / 2;
+    const baseY = t.y;
+
+    fctx.save();
+    fctx.globalAlpha = t.alpha;
+
+    // Ствол
+    const trunkSway = wind * 0.1;
+    fctx.fillStyle = `hsl(${t.hue - 10}, ${t.sat - 5}%, ${t.light + 2}%)`;
+    fctx.fillRect(cx - t.w * 0.05 + trunkSway * 0.3, baseY - t.h * 0.15, t.w * 0.1, t.h * 0.15);
+
+    // Крона — 5 ярусов веток (более детально)
+    const tiers = 5;
+    for (let i = 0; i < tiers; i++) {
+      const tierH = t.h * (0.22 - i * 0.015);
+      const tierW = t.w * (1.3 - i * 0.18);
+      const tierTop = baseY - t.h * 0.95 + t.h * (i * 0.18);
+      const sway = wind * (0.2 + i * 0.2);
+      const lean = t.lean * (1 + i * 0.25);
+
+      const shade = t.light + 1 + i * 1.2;
+      fctx.fillStyle = `hsl(${t.hue}, ${t.sat}%, ${shade}%)`;
+
+      // Треугольник яруса
+      fctx.beginPath();
+      fctx.moveTo(cx + lean * t.h + sway, tierTop);
+      fctx.lineTo(cx + tierW / 2 + lean * t.h * 0.5 + sway * 0.6, tierTop + tierH);
+      fctx.lineTo(cx - tierW / 2 + lean * t.h * 0.5 + sway * 0.6, tierTop + tierH);
+      fctx.closePath();
+      fctx.fill();
+
+      // Снег на верхней кромке яруса
+      if (t.snowAmount > 0.3) {
+        fctx.fillStyle = `rgba(220, 230, 245, ${0.5 * t.snowAmount * (1 - i / tiers)})`;
+        fctx.beginPath();
+        fctx.moveTo(cx + lean * t.h + sway - tierW * 0.3, tierTop + tierH * 0.15);
+        fctx.quadraticCurveTo(cx + lean * t.h + sway, tierTop - tierH * 0.05, cx + lean * t.h + sway + tierW * 0.3, tierTop + tierH * 0.15);
+        fctx.quadraticCurveTo(cx + lean * t.h + sway, tierTop + tierH * 0.1, cx + lean * t.h + sway - tierW * 0.3, tierTop + tierH * 0.15);
+        fctx.fill();
       }
     }
 
-    r.strokeStyle = 'rgba(0,0,0,' + (0.22 + t * 0.25) + ')';
-    r.lineWidth = 2 + t * 2;
-    r.beginPath();
-    r.moveTo(cx - half * 0.8, y + droop * 0.9);
-    r.quadraticCurveTo(cx, y + droop * 1.15, cx + half * 0.8, y + droop * 0.9);
-    r.stroke();
+    fctx.restore();
   }
-  return c;
-}
-/* двойники — второй вариант листа того же дерева: мерцание = колыхание */
-const spruceSet = [];
-{
-  const rnd = mulberry32(777);
-  for (let layer = 0; layer < 4; layer++) {
-    const variants = [];
-    for (let v = 0; v < 3; v++) {
-      const seed = 1000 + layer * 131 + v * 37;
-      variants.push({
-        a: bakeSpruce(seed, Palettes.at(layer)),
-        b: bakeSpruce(seed + 913, Palettes.at(layer))
+
+  function drawForest() {
+    fctx.clearRect(0, 0, W, H);
+
+    // Небо — холодный синий градиент
+    const sky = fctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#0a0e1a');
+    sky.addColorStop(0.3, '#0d1220');
+    sky.addColorStop(0.6, '#101828');
+    sky.addColorStop(1, '#0a0f18');
+    fctx.fillStyle = sky;
+    fctx.fillRect(0, 0, W, H);
+
+    // Туман между слоями
+    for (let layer = 0; layer < 3; layer++) {
+      const fogY = H * (0.6 + layer * 0.12);
+      const fog = fctx.createLinearGradient(0, fogY - 30, 0, fogY + 50);
+      fog.addColorStop(0, 'rgba(80,100,140,0)');
+      fog.addColorStop(0.5, `rgba(80,100,140,${0.06 - layer * 0.015})`);
+      fog.addColorStop(1, 'rgba(80,100,140,0)');
+      fctx.fillStyle = fog;
+      fctx.fillRect(0, fogY - 30, W, 80);
+    }
+
+    // Деревья
+    for (const t of trees) drawTree(t);
+
+    // Огоньки
+    for (const f of fireflies) {
+      f.x += f.drift + Math.sin(time * 0.001 + f.phase) * 0.1;
+      const glow = 0.35 + Math.sin(time * f.speed + f.phase) * 0.35;
+      const g = fctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r * 10);
+      g.addColorStop(0, `rgba(255,210,120,${Math.max(0, glow)})`);
+      g.addColorStop(0.3, `rgba(255,180,80,${Math.max(0, glow * 0.4)})`);
+      g.addColorStop(1, 'rgba(255,180,80,0)');
+      fctx.fillStyle = g;
+      fctx.beginPath();
+      fctx.arc(f.x, f.y, f.r * 10, 0, Math.PI * 2);
+      fctx.fill();
+    }
+
+    // Виньетка
+    const vig = fctx.createRadialGradient(W / 2, H * 0.5, H * 0.3, W / 2, H * 0.5, H * 0.9);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(0,0,0,0.55)');
+    fctx.fillStyle = vig;
+    fctx.fillRect(0, 0, W, H);
+  }
+
+  // ========== 2D: Снег ==========
+  function drawSnow() {
+    sctx.clearRect(0, 0, W, H);
+
+    for (const s of snowflakes) {
+      s.wobble += s.wobbleSpeed;
+      s.x += s.vx + Math.sin(s.wobble) * 0.3;
+      s.y += s.vy;
+
+      if (s.y > H + 5) { s.y = -5; s.x = rand(0, W); }
+      if (s.x < -5) s.x = W + 5;
+      if (s.x > W + 5) s.x = -5;
+
+      sctx.globalAlpha = 0.5 + s.r * 0.2;
+      sctx.fillStyle = '#e8eef5';
+      sctx.beginPath();
+      sctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      sctx.fill();
+    }
+    sctx.globalAlpha = 1;
+  }
+
+  // ========== Resize ==========
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+
+    [moonCanvas, forestCanvas, snowCanvas].forEach(c => {
+      c.width = W * DPR;
+      c.height = H * DPR;
+      c.style.width = W + 'px';
+      c.style.height = H + 'px';
+    });
+
+    buildScene();
+  }
+
+  // ========== Loop ==========
+  function loop() {
+    time += 16;
+    drawMoon();
+    drawForest();
+    drawSnow();
+    requestAnimationFrame(loop);
+  }
+
+  // ========== Init ==========
+  window.addEventListener('resize', resize);
+  resize();
+  initMoon();
+  loop();
+
+  // Reveal
+  const revealEls = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        if (e.isIntersecting) { e.target.classList.add('visible'); io.unobserve(e.target); }
       });
-    }
-    spruceSet.push(variants);
+    }, { threshold: 0.12 });
+    revealEls.forEach(el => io.observe(el));
+  } else {
+    revealEls.forEach(el => el.classList.add('visible'));
   }
-}
 
-/* ---------- Спрайты тумана ---------- */
-function bakeFogBlob(seed, size) {
-  const rnd = mulberry32(seed);
-  const c = document.createElement('canvas');
-  c.width = size; c.height = Math.round(size * 0.55);
-  const r = c.getContext('2d');
-  for (let i = 0; i < 14; i++) {
-    const x = size * (0.15 + rnd() * 0.7);
-    const y = c.height * (0.3 + rnd() * 0.4);
-    const p = size * (0.12 + rnd() * 0.22);
-    const grad = r.createRadialGradient(x, y, 0, x, y, p);
-    const a = 0.05 + rnd() * 0.06;
-    grad.addColorStop(0, 'rgba(58, 66, 92, ' + a + ')');
-    grad.addColorStop(1, 'rgba(58, 66, 92, 0)');
-    r.fillStyle = grad;
-    r.beginPath(); r.arc(x, y, p, 0, Math.PI * 2); r.fill();
-  }
-  return c;
-}
-const fogSprites = [bakeFogBlob(11, 360), bakeFogBlob(12, 420), bakeFogBlob(13, 480)];
-
-/* ---------- Спрайт луны ---------- */
-function bakeMoon(p) {
-  const size = Math.ceil(p * 3);
-  const c = document.createElement('canvas');
-  c.width = c.height = size;
-  const r = c.getContext('2d');
-  const cx = size / 2;
-
-  const halo = r.createRadialGradient(cx, cx, p * 0.85, cx, cx, p * 1.6);
-  halo.addColorStop(0, 'rgba(200, 208, 226, 0.5)');
-  halo.addColorStop(0.45, 'rgba(150, 162, 190, 0.16)');
-  halo.addColorStop(1, 'rgba(150, 162, 190, 0)');
-  r.fillStyle = halo;
-  r.fillRect(0, 0, size, size);
-
-  const disc = r.createRadialGradient(cx - p * 0.3, cx - p * 0.3, p * 0.15, cx, cx, p);
-  disc.addColorStop(0, '#e9ecf3');
-  disc.addColorStop(0.7, '#b7bfd0');
-  disc.addColorStop(1, '#8992a6');
-  r.fillStyle = disc;
-  r.beginPath(); r.arc(cx, cx, p, 0, Math.PI * 2); r.fill();
-
-  const rnd = mulberry32(42);
-  r.globalAlpha = 0.16;
-  r.fillStyle = '#4d5568';
-  for (let i = 0; i < 13; i++) {
-    const a = rnd() * Math.PI * 2, d = rnd() * p * 0.75;
-    const mx = cx + Math.cos(a) * d, my = cx + Math.sin(a) * d;
-    const mr = p * (0.06 + rnd() * 0.13);
-    r.beginPath(); r.arc(mx, my, mr, 0, Math.PI * 2); r.fill();
-  }
-  r.globalAlpha = 1;
-  return c;
-}
-const moonSprite = bakeMoon(110);
-
-/* полосы-проблески по диску луны */
-const moonWisps = [];
-for (let i = 0; i < 3; i++) {
-  moonWisps.push({
-    sprite: bakeFogBlob(31 + i, 300),
-    y: 0.2 + i * 0.3,
-    speed: 5 + i * 3,
-    alpha: 0.35 + i * 0.1
-  });
-}
-
-/* ---------- Состояние сцены ---------- */
-let stars = [], fogItems = [], figures = [], birds = [], fireflies = [];
-let vignette = null;
-let moonX = 0, moonY = 0, moonR = 70;
-
-function buildScene() {
-  const rnd = mulberry32(2024);
-
-  stars = [];
-  const starCount = isMobile ? 70 : 150;
-  for (let i = 0; i < starCount; i++) {
-    stars.push({
-      x: rnd() * width, y: rnd() * height * 0.6,
-      p: 0.4 + rnd() * 1.1,
-      phase: rnd() * Math.PI * 2,
-      speed: 0.4 + rnd() * 1.2
+  // Wishlist
+  const wishBtn = document.querySelector('.btn-wish');
+  if (wishBtn) {
+    const KEY = 'ghostlogic_wishlist';
+    const saved = parseInt(localStorage.getItem(KEY) || '0', 10);
+    if (saved > 0) { wishBtn.textContent = `В желаемом ✓ (${saved})`; wishBtn.classList.add('is-wished'); }
+    wishBtn.addEventListener('click', () => {
+      const n = (parseInt(localStorage.getItem(KEY) || '0', 10) || 0) + 1;
+      localStorage.setItem(KEY, String(n));
+      wishBtn.textContent = `В желаемом ✓ (${n})`;
+      wishBtn.classList.add('is-wished');
     });
   }
 
-  fogItems = [];
-  const fogCount = isMobile ? 10 : 20;
-  for (let i = 0; i < fogCount; i++) {
-    fogItems.push({
-      x: rnd() * width,
-      y: height * (0.3 + rnd() * 0.55),
-      sprite: fogSprites.at(i % 3),
-      scale: 1.2 + rnd() * 2.2,
-      vx: (rnd() < 0.5 ? -1 : 1) * (4 + rnd() * 10),
-      alpha: 0.5 + rnd() * 0.5,
-      band: i % 3
-    });
+  // Модалка
+  const modal = document.getElementById('key-modal');
+  const openBtn = document.getElementById('open-key');
+  const closeBtn = document.getElementById('close-key');
+  if (modal && openBtn && closeBtn) {
+    const open = () => { modal.classList.add('open'); modal.setAttribute('aria-hidden', 'false'); };
+    const close = () => { modal.classList.remove('open'); modal.setAttribute('aria-hidden', 'true'); };
+    openBtn.addEventListener('click', open);
+    closeBtn.addEventListener('click', close);
+    modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
   }
-
-  figures = [];
-  const figDefs = isMobile ? 4 : 6;
-  for (let i = 0; i < figDefs; i++) {
-    const deep = i < 2;
-    figures.push({
-      x: rnd() * width,
-      dir: rnd() < 0.5 ? -1 : 1,
-      speed: (deep ? 6 : 12) + rnd() * 10,
-      depth: deep ? 0.5 + rnd() * 0.1 : 0.85 + rnd() * 0.15,
-      phase: rnd() * Math.PI * 2,
-      groundF: deep ? 0.8 : 0.88 + rnd() * 0.1,
-      lampFlick: rnd() * Math.PI * 2
-    });
-  }
-  birds = [];
-  for (let i = 0; i < 2; i++) {
-    birds.push({
-      x: rnd() * width, y: height * (0.12 + rnd() * 0.15),
-      vx: (rnd() < 0.5 ? -1 : 1) * (14 + rnd() * 12),
-      vy: (rnd() - 0.5) * 4,
-      phase: rnd() * Math.PI * 2,
-      flap: 1.6 + rnd() * 1.2,
-      scale: 0.7 + rnd() * 0.5
-    });
-  }
-
-  fireflies = [];
-  const flyCount = isMobile ? 16 : 34;
-  for (let i = 0; i < flyCount; i++) {
-    fireflies.push({
-      x: rnd() * width, y: height * (0.45 + rnd() * 0.5),
-      radius: 1 + rnd() * 1.6,
-      vx: (rnd() - 0.5) * 0.4,
-      vy: -0.1 - rnd() * 0.3,
-      phase: rnd() * Math.PI * 2,
-      speed: 0.4 + rnd() * 0.8,
-      color: rnd() > 0.35 ? '255, 205, 105' : '120, 215, 205'
-    });
-  }
-
-  vignette = document.createElement('canvas');
-  vignette.width = width; vignette.height = height;
-  const vg = vignette.getContext('2d');
-  const grad = vg.createRadialGradient(width / 2, height * 0.45, Math.min(width, height) * 0.25, width / 2, height * 0.5, Math.max(width, height) * 0.75);
-  grad.addColorStop(0, 'rgba(0,0,0,0)');
-  grad.addColorStop(1, 'rgba(0,0,0,0.55)');
-  vg.fillStyle = grad;
-  vg.fillRect(0, 0, width, height);
-}
-
-function resize() {
-  const dpr = Math.min(window.devicePixelRatio || 1, DPR_CAP) * quality;
-  width = window.innerWidth; height = window.innerHeight;
-  canvas.width = Math.round(width * dpr);
-  canvas.height = Math.round(height * dpr);
-  canvas.style.width = width + 'px';
-  canvas.style.height = height + 'px';
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  moonR = Math.max(58, Math.min(125, Math.min(width, height) * 0.14));
-  moonX = width / 2;
-  moonY = height * 0.2;
-  buildScene();
-}
-window.addEventListener('resize', resize);
-resize();
-
-/* ---------- Отрисовка ели ---------- */
-function drawSpruce(tree, layer, time) {
-  const x = tree.xf * width;
-  const groundY = tree.groundF * height;
-  const scale = tree.h / SPR_H;
-  const sway = Math.sin(time * 0.00045 * tree.swaySpeed + tree.phase) * 0.014 * (1 + layer * 0.25);
-
-  ctx.save();
-  ctx.translate(x, groundY);
-  ctx.rotate(sway);
-  const spr = spruceSet.at(layer).at(tree.spriteIdx);
-  ctx.drawImage(spr.a, -SPR_W * scale / 2, -SPR_H * scale, SPR_W * scale, SPR_H * scale);
-  ctx.globalAlpha = 0.22 + 0.22 * Math.sin(time * 0.0009 + tree.phase * 3);
-  ctx.drawImage(spr.b, -SPR_W * scale / 2, -SPR_H * scale, SPR_W * scale, SPR_H * scale);
-  ctx.globalAlpha = 1;
-  ctx.restore();
-}
-
-function makeTrees(layer, count, rnd) {
-  const trees = [];
-  const groundArr = [0.8, 0.85, 0.92, 1.02];
-  const heightArr = [0.34, 0.48, 0.62, 0.78];
-  for (let i = 0; i < count; i++) {
-    const xf = (i + rnd()) / count;
-    let x = xf;
-    const distFromCenter = Math.abs(x - 0.5);
-    if (distFromCenter < 0.07 + layer * 0.03) x += (x < 0.5 ? -0.1 : 0.1);
-    trees.push({
-      xf: Math.min(1.02, Math.max(-0.02, x)),
-      groundF: groundArr.at(layer) + (rnd() - 0.5) * 0.06,
-      h: height * (heightArr.at(layer) + rnd() * 0.16),
-      swaySpeed: 0.8 + rnd() * 0.9,
-      phase: rnd() * Math.PI * 2,
-      spriteIdx: Math.floor(rnd() * 3)
-    });
-  }
-  return trees;
-}
-
-let treeLayers = [[], [], [], []];
-{
-  const rnd = mulberry32(555);
-  treeLayers = [
-    makeTrees(0, isMobile ? 14 : 26, rnd),
-    makeTrees(1, isMobile ? 9 : 17, rnd),
-    makeTrees(2, isMobile ? 6 : 11, rnd),
-    makeTrees(3, isMobile ? 3 : 6, rnd)
-  ];
-}
-
-/* ---------- Луна ---------- */
-function drawMoon(time) {
-  const breathe = 0.9 + 0.1 * Math.sin(time * 0.0006);
-  ctx.globalAlpha = breathe;
-  const c = moonSprite.width / 3;
-  const scale = moonR / c;
-  const size = moonSprite.width * scale;
-  ctx.drawImage(moonSprite, moonX - size / 2, moonY - size / 2, size, size);
-
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(moonX, moonY, moonR * 0.98, 0, Math.PI * 2);
-  ctx.clip();
-  for (const wisp of moonWisps) {
-    const wy = moonY - moonR + (wisp.y * 2 * moonR) % (moonR * 2.4);
-    const wx = ((time * wisp.speed * 0.01) % (moonR * 4)) - moonR * 2;
-    ctx.globalAlpha = wisp.alpha * breathe;
-    const ws = moonR * 1.6;
-    ctx.drawImage(wisp.sprite, moonX + wx - ws, wy - ws * 0.5, ws * 2, ws);
-  }
-  ctx.restore();
-  ctx.globalAlpha = 1;
-
-  const ringT = (time % 11000) / 11000;
-  const rr = moonR * (1.15 + ringT * 1.4);
-  const pa = 0.28 * (1 - ringT) * breathe;
-  ctx.strokeStyle = 'rgba(190, 200, 224, ' + pa.toFixed(3) + ')';
-  ctx.lineWidth = 1.5 + ringT * 3;
-  ctx.beginPath();
-  ctx.arc(moonX, moonY, rr, 0, Math.PI * 2);
-  ctx.stroke();
-}
-/* ---------- Путники с лампами ---------- */
-function drawFigure(f, time) {
-  const c = Math.min(width, height) / 900 * f.depth;
-  const baseY = f.groundF * height;
-  const walkCycle = time * 0.006 + f.phase;
-  const bob = Math.abs(Math.sin(walkCycle)) * 4 * c;
-  const tilt = Math.sin(walkCycle) * 0.04 * f.dir;
-  const legOff = Math.sin(walkCycle) * 7 * c;
-
-  ctx.save();
-  ctx.translate(f.x, baseY - bob);
-  ctx.rotate(tilt);
-
-  const glow = ctx.createRadialGradient(0, -45 * c, 5, 0, -45 * c, 110 * c);
-  glow.addColorStop(0, 'rgba(65, 78, 105, 0.2)');
-  glow.addColorStop(1, 'rgba(5, 5, 8, 0)');
-  ctx.fillStyle = glow;
-  ctx.beginPath(); ctx.arc(0, -45 * c, 110 * c, 0, Math.PI * 2); ctx.fill();
-
-  ctx.fillStyle = '#05060a';
-  ctx.beginPath();
-  ctx.moveTo(-7 * c, -28 * c); ctx.lineTo(-10 * c, -5 * c + legOff * 0.4);
-  ctx.lineTo(-5 * c, -5 * c + legOff * 0.4); ctx.lineTo(-3 * c, -28 * c);
-  ctx.closePath(); ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(3 * c, -28 * c); ctx.lineTo(5 * c, -5 * c - legOff * 0.4);
-  ctx.lineTo(10 * c, -5 * c - legOff * 0.4); ctx.lineTo(7 * c, -28 * c);
-  ctx.closePath(); ctx.fill();
-
-  const coatSway = Math.sin(walkCycle * 2) * 2.5 * c;
-  ctx.beginPath();
-  ctx.moveTo(-11 * c, -68 * c); ctx.lineTo(11 * c, -68 * c);
-  ctx.lineTo(17 * c + coatSway, -18 * c);
-  ctx.quadraticCurveTo(0, -22 * c, -17 * c + coatSway, -18 * c);
-  ctx.closePath(); ctx.fill();
-
-  ctx.beginPath(); ctx.arc(0, -77 * c, 8.5 * c, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(-8 * c, -75 * c);
-  ctx.quadraticCurveTo(0, -91 * c, 8 * c, -75 * c);
-  ctx.closePath(); ctx.fill();
-
-  const flick = 0.75 + 0.25 * Math.sin(time * 0.004 + f.lampFlick) * Math.sin(time * 0.011 + f.phase);
-  const lx = 15 * c * f.dir, ly = -36 * c;
-  const lampGlow = ctx.createRadialGradient(lx, ly, 0, lx, ly, 30 * c);
-  lampGlow.addColorStop(0, 'rgba(255, 195, 95, ' + (0.6 * flick).toFixed(3) + ')');
-  lampGlow.addColorStop(0.4, 'rgba(220, 130, 50, ' + (0.18 * flick).toFixed(3) + ')');
-  lampGlow.addColorStop(1, 'rgba(220, 130, 50, 0)');
-  ctx.fillStyle = lampGlow;
-  ctx.beginPath(); ctx.arc(lx, ly, 30 * c, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = 'rgba(255, 210, 120, ' + (0.9 * flick).toFixed(3) + ')';
-  ctx.beginPath(); ctx.arc(lx, ly, 2.2 * c, 0, Math.PI * 2); ctx.fill();
-
-  const pool = ctx.createRadialGradient(lx, baseY - bob + 2, 2, lx, baseY - bob + 2, 42 * c);
-  pool.addColorStop(0, 'rgba(255, 190, 100, ' + (0.1 * flick).toFixed(3) + ')');
-  pool.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = pool;
-  ctx.beginPath(); ctx.ellipse(lx, baseY - bob + 2, 42 * c, 10 * c, 0, 0, Math.PI * 2); ctx.fill();
-
-  ctx.restore();
-}
-
-/* ---------- Птицы ---------- */
-function drawBird(b, time) {
-  const flap = Math.sin(time * 0.001 * b.flap + b.phase);
-  const wingY = flap * 5 * b.scale;
-  ctx.strokeStyle = 'rgba(8, 10, 16, 0.9)';
-  ctx.lineWidth = 2 * b.scale;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(b.x - 9 * b.scale, b.y + wingY);
-  ctx.quadraticCurveTo(b.x - 4 * b.scale, b.y - wingY * 0.6, b.x, b.y);
-  ctx.quadraticCurveTo(b.x + 4 * b.scale, b.y - wingY * 0.6, b.x + 9 * b.scale, b.y + wingY);
-  ctx.stroke();
-}
-
-/* ---------- Туман ---------- */
-function drawFogBand(band, time, speedMul) {
-  for (const f of fogItems) {
-    if (f.band !== band) continue;
-    f.x += f.vx * speedMul * 0.016;
-    if (f.x - 300 > width + 200) f.x = -300;
-    if (f.x + 300 < -200) f.x = width + 300;
-    const c = f.scale;
-    ctx.globalAlpha = f.alpha;
-    ctx.drawImage(f.sprite, f.x - f.sprite.width * c / 2, f.y - f.sprite.height * c / 2, f.sprite.width * c, f.sprite.height * c);
-  }
-  ctx.globalAlpha = 1;
-}
-
-/* ---------- Главный цикл + стражник FPS ---------- */
-let prev = performance.now();
-let fpsAcc = 0, fpsFrames = 0;
-let running = true;
-
-function animate(now) {
-  if (!running) return;
-  const dt = Math.min(0.05, (now - prev) / 1000);
-  prev = now;
-  const time = now;
-
-  fpsAcc += dt; fpsFrames++;
-  if (fpsFrames >= 50) {
-    const avg = (fpsAcc / fpsFrames) * 1000;
-    fpsAcc = 0; fpsFrames = 0;
-    if (avg > 26 && quality > 0.55) { quality = Math.max(0.55, quality - 0.15); resize(); }
-    else if (avg < 13 && quality < 1) { quality = Math.min(1, quality + 0.1); resize(); }
-  }
-
-  const sky = ctx.createLinearGradient(0, 0, 0, height);
-  sky.addColorStop(0, '#04050a');
-  sky.addColorStop(0.55, '#0a0d18');
-  sky.addColorStop(1, '#05060c');
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, width, height);
-
-  for (const st of stars) {
-    const a = 0.25 + ((Math.sin(time * 0.001 * st.speed + st.phase) + 1) / 2) * 0.7;
-    ctx.fillStyle = 'rgba(220, 226, 240, ' + a.toFixed(3) + ')';
-    ctx.fillRect(st.x, st.y, st.p, st.p);
-  }
-  drawMoon(time);
-
-  // слой 0 — дальний
-  for (const tr of treeLayers.at(0)) drawSpruce(tr, 0, time);
-  drawFogBand(0, time, 1);
-
-  // слой 1
-  for (const tr of treeLayers.at(1)) drawSpruce(tr, 1, time);
-
-  // дальние путники
-  for (const f of figures) {
-    if (f.depth <= 0.6) {
-      f.x += f.dir * f.speed * dt;
-      if (f.x < -60) f.x = width + 60;
-      if (f.x > width + 60) f.x = -60;
-      drawFigure(f, time);
-    }
-  }
-  drawFogBand(1, time, 1);
-
-  // птицы
-  for (const b of birds) {
-    b.x += b.vx * dt; b.y += b.vy * dt + Math.sin(time * 0.002 + b.phase) * 0.2;
-    if (b.x < -30) b.x = width + 30;
-    if (b.x > width + 30) b.x = -30;
-    if (b.y < height * 0.06 || b.y > height * 0.34) b.vy *= -1;
-    drawBird(b, time);
-  }
-
-  // слой 2
-  for (const tr of treeLayers.at(2)) drawSpruce(tr, 2, time);
-
-  // ближние путники
-  for (const f of figures) {
-    if (f.depth > 0.6) {
-      f.x += f.dir * f.speed * dt;
-      if (f.x < -60) f.x = width + 60;
-      if (f.x > width + 60) f.x = -60;
-      drawFigure(f, time);
-    }
-  }
-
-  // слой 3 — передний, редкий и крупный
-  for (const tr of treeLayers.at(3)) drawSpruce(tr, 3, time);
-
-  // стелющийся туман у земли
-  drawFogBand(2, time, 1.6);
-
-  // светлячки
-  for (const fly of fireflies) {
-    fly.phase += fly.speed * dt;
-    fly.x += fly.vx + Math.sin(fly.phase) * 0.3;
-    fly.y += fly.vy;
-    if (fly.y < height * 0.35) { fly.y = height + 10; fly.x = Math.random() * width; }
-    if (fly.x < -20) fly.x = width + 20;
-    if (fly.x > width + 20) fly.x = -20;
-    const a = 0.25 + ((Math.sin(fly.phase) + 1) / 2) * 0.7;
-    const gl = ctx.createRadialGradient(fly.x, fly.y, 0, fly.x, fly.y, fly.radius * 6);
-    gl.addColorStop(0, 'rgba(' + fly.color + ',' + (a * 0.7).toFixed(3) + ')');
-    gl.addColorStop(1, 'rgba(' + fly.color + ',0)');
-    ctx.fillStyle = gl;
-    ctx.beginPath(); ctx.arc(fly.x, fly.y, fly.radius * 6, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,' + a.toFixed(3) + ')';
-    ctx.beginPath(); ctx.arc(fly.x, fly.y, fly.radius * 0.55, 0, Math.PI * 2); ctx.fill();
-  }
-
-  // виньетка
-  if (vignette) ctx.drawImage(vignette, 0, 0);
-
-  requestAnimationFrame(animate);
-}
-
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { running = false; }
-  else if (!running) { running = true; prev = performance.now(); requestAnimationFrame(animate); }
-});
-
-requestAnimationFrame(animate);
+})();
