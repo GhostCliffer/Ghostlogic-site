@@ -1,3 +1,5 @@
+@import url('https://googleapis.com');
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -43,8 +45,8 @@ body {
 }
 
 .logo-small {
-  font-family: 'Arial Black', 'Impact', sans-serif;
-  font-weight: 900;
+  font-family: 'Nosifer', cursive;
+  font-weight: 400;
   letter-spacing: 0.14em;
   color: #ffffff;
   font-size: 1.05rem;
@@ -95,11 +97,11 @@ body {
 .main-logo-text {
   position: relative;
   z-index: 5;
-  font-family: 'Arial Black', 'Impact', sans-serif;
-  font-weight: 900;
+  font-family: 'Nosifer', cursive;
+  font-weight: 400;
   font-size: clamp(2.4rem, 6.5vw, 5rem);
-  letter-spacing: 0.12em;
-  line-height: 1.05;
+  letter-spacing: 0.1em;
+  line-height: 1.15;
   color: #b50707;
   background: linear-gradient(180deg, #e01414 0%, #960303 65%, #630101 100%);
   -webkit-background-clip: text;
