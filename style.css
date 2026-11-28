@@ -1,3 +1,4 @@
+@import url('https://googleapis.com');
 
 * {
   box-sizing: border-box;
@@ -15,6 +16,7 @@ body {
   overflow-x: hidden;
 }
 
+/* Живой фон строго позади всего контента */
 #bg-canvas {
   position: fixed;
   top: 0;
@@ -25,11 +27,13 @@ body {
   pointer-events: none;
 }
 
+/* Все основные блоки поверх фона */
 .topbar, .hero, .container, .footer {
   position: relative;
   z-index: 2;
 }
 
+/* Шапка */
 .topbar {
   display: flex;
   justify-content: space-between;
@@ -72,6 +76,7 @@ body {
   color: #ffffff;
 }
 
+/* Главный экран и заголовок */
 .hero {
   text-align: center;
   padding: 95px 20px 75px;
@@ -80,20 +85,10 @@ body {
 .title-wrapper {
   position: relative;
   display: inline-block;
-  margin-bottom: 52px;
+  margin-bottom: 45px;
 }
 
-/* Канвас крови строго под контуром букв */
-#blood-canvas {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: calc(100% + 95px);
-  z-index: 3;
-  pointer-events: none;
-}
-
+/* Криповой.distorted шрифт */
 .main-logo-text {
   position: relative;
   z-index: 5;
@@ -101,35 +96,97 @@ body {
   font-weight: 400;
   font-size: clamp(2.4rem, 6.5vw, 5rem);
   letter-spacing: 0.1em;
-  line-height: 1.15;
+  line-height: 1;
   color: #b50707;
-  background: linear-gradient(180deg, #e01414 0%, #960303 65%, #630101 100%);
+  background: linear-gradient(180deg, #d91111 0%, #8f0303 65%, #5c0101 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
   filter: drop-shadow(0 0 22px rgba(180, 0, 0, 0.45));
   user-select: none;
-  animation: logo-creep 8s ease-in-out infinite;
+  animation: logo-creep 7s ease-in-out infinite;
 }
 
+/* Живое искажение букв: лёгкое дёрганье и дыхание */
 @keyframes logo-creep {
-  0%, 100% { transform: skewX(0deg) scaleY(1); }
-  45%      { transform: skewX(0deg) scaleY(1); }
-  47%      { transform: skewX(-1.4deg) scaleY(1.015); }
-  49%      { transform: skewX(1.1deg) scaleY(0.99); }
-  51%      { transform: skewX(0deg) scaleY(1); }
+  0%, 100% { transform: skewX(0deg) scaleY(1); letter-spacing: 0.1em; }
+  44%      { transform: skewX(0deg) scaleY(1); letter-spacing: 0.1em; }
+  46%      { transform: skewX(-2deg) scaleY(1.02); letter-spacing: 0.09em; }
+  48%      { transform: skewX(1.5deg) scaleY(0.99); letter-spacing: 0.11em; }
+  50%      { transform: skewX(0deg) scaleY(1); letter-spacing: 0.1em; }
+  82%      { transform: skewX(0deg) scaleY(1); letter-spacing: 0.1em; }
+  84%      { transform: skewX(2deg) scaleY(0.985); }
+  86%      { transform: skewX(0deg) scaleY(1); }
 }
 
-/* Мягкая подложка, чтобы луна не засвечивала текст */
+/* Слой кровоподтёков СТРОГО ЗА БУКВАМИ, только вниз */
+.blood-layer {
+  position: absolute;
+  top: calc(100% - 4px);
+  left: 1%;
+  width: 98%;
+  height: 150px;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* Невидимый якорь-полоска: прозрачна, только точка старта нитей */
+.blood-base-rim {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: transparent;
+  border-radius: 0;
+  opacity: 0;
+}
+
+.drips-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+/* Мелкие стекающие нити и капли из-под букв */
+.blood-thread {
+  position: absolute;
+  top: 0;
+  background: linear-gradient(180deg, #590101 0%, #8a0303 70%, #b30505 100%);
+  border-radius: 0 0 50% 50%;
+  transform-origin: top center;
+  animation: thread-drip ease-in infinite;
+}
+
+@keyframes thread-drip {
+  0% {
+    height: 4px;
+    opacity: 0.95;
+    transform: translateY(0) scaleX(1);
+  }
+  45% {
+    height: var(--max-len, 38px);
+    opacity: 0.95;
+    transform: translateY(0) scaleX(0.9);
+  }
+  75% {
+    height: calc(var(--max-len, 38px) * 1.15);
+    opacity: 0.85;
+    transform: translateY(8px) scaleX(0.75);
+  }
+  100% {
+    height: 12px;
+    opacity: 0;
+    transform: translateY(35px) scaleX(0.4);
+  }
+}
+
 .hero-desc {
-  max-width: 640px;
+  max-width: 620px;
   margin: 0 auto 35px;
-  padding: 12px 20px;
-  border-radius: 10px;
-  background: radial-gradient(ellipse at center, rgba(5, 5, 10, 0.72) 0%, rgba(5, 5, 10, 0.25) 75%, transparent 100%);
-  color: #c2c2d4;
+  color: #a4a4b5;
   font-size: 1.05rem;
-  text-shadow: 0 2px 6px #000000, 0 0 18px #000000;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.9);
 }
 
 .hero-actions {
@@ -139,6 +196,7 @@ body {
   flex-wrap: wrap;
 }
 
+/* Кнопки */
 .btn-primary, .btn-ghost, .btn-outline {
   padding: 12px 24px;
   border-radius: 6px;
@@ -162,14 +220,14 @@ body {
 }
 
 .btn-ghost {
-  background: rgba(14, 14, 20, 0.88);
-  color: #d4d4e0;
-  border: 1px solid #2e2e3d;
-  backdrop-filter: blur(6px);
+  background: rgba(18, 18, 25, 0.85);
+  color: #c8c8d4;
+  border: 1px solid #282834;
+  backdrop-filter: blur(4px);
 }
 
 .btn-ghost:hover {
-  border-color: #56566e;
+  border-color: #4a4a5e;
   color: #ffffff;
 }
 
@@ -185,6 +243,7 @@ body {
   color: #ffffff;
 }
 
+/* Витрина */
 .container {
   max-width: 1100px;
   margin: 0 auto;
@@ -278,6 +337,7 @@ body {
   font-style: italic;
 }
 
+/* Подвал */
 .footer {
   text-align: center;
   padding: 40px 20px;
@@ -293,13 +353,26 @@ body {
   color: #454552;
 }
 
+/* ---------- Мобильная вёрстка ---------- */
 @media (max-width: 720px) {
-  .topbar { padding: 14px 5%; }
-  .nav-links { gap: 14px; }
-  .nav-links a { font-size: 0.82rem; }
-  .hero { padding: 60px 14px 50px; }
-  .main-logo-text { font-size: clamp(1.7rem, 10vw, 2.8rem); }
-  .hero-desc { font-size: 0.92rem; padding: 10px 12px; }
+  .topbar {
+    padding: 14px 5%;
+  }
+  .nav-links {
+    gap: 14px;
+  }
+  .nav-links a {
+    font-size: 0.82rem;
+  }
+  .hero {
+    padding: 60px 14px 50px;
+  }
+  .main-logo-text {
+    font-size: clamp(1.7rem, 10vw, 2.8rem);
+  }
+  .hero-desc {
+    font-size: 0.92rem;
+  }
   .hero-actions {
     flex-direction: column;
     align-items: stretch;
@@ -307,7 +380,14 @@ body {
     margin: 0 auto;
   }
   .hero-actions .btn-primary,
-  .hero-actions .btn-ghost { text-align: center; }
-  .card { padding: 20px; backdrop-filter: blur(4px); }
-  .topbar, .footer { backdrop-filter: blur(6px); }
+  .hero-actions .btn-ghost {
+    text-align: center;
+  }
+  .card {
+    padding: 20px;
+    backdrop-filter: blur(4px);
+  }
+  .topbar, .footer {
+    backdrop-filter: blur(6px);
+  }
 }
