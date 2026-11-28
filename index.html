@@ -11,32 +11,24 @@
 </head>
 <body>
 
-<!-- Слои фона -->
-<canvas id="moon-canvas" aria-hidden="true"></canvas>
-<canvas id="forest-canvas" aria-hidden="true"></canvas>
-<canvas id="snow-canvas" aria-hidden="true"></canvas>
-
-<!-- UI поверх фона -->
-<div class="ui-layer">
-
-  <header class="topbar">
-    <a class="logo-small" href="#top">GHOSTLOGIC<span>.RU</span></a>
-    <nav class="nav-links">
-      <a href="#showcase">Витрина</a>
-      <a href="#manifesto">Принципы</a>
-      <button class="btn-key" id="open-key" type="button">Войти по ключу</button>
-    </nav>
-  </header>
-
-  <section class="hero" id="top">
+<!-- ===== БЛОК 1: HERO ===== -->
+<section class="hero" id="hero">
+  <!-- Арт как фон -->
+  <div class="hero-bg" id="hero-bg"></div>
+  
+  <!-- Canvas для живых элементов поверх арта -->
+  <canvas id="overlay-canvas"></canvas>
+  
+  <!-- Контент поверх всего -->
+  <div class="hero-content">
     <h1 class="main-logo-text">GHOSTLOGIC</h1>
-
+    
     <p class="hero-desc">
       Закрытая экосистема и независимая витрина<br>
       без комиссий, посредников и слежки.<br>
       Прямая связь между создателем и игроком.
     </p>
-
+    
     <div class="hero-badges">
       <div class="badge-circle">
         <svg class="badge-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -45,7 +37,7 @@
         </svg>
         <span class="badge-label">100%<br>Выручки</span>
       </div>
-
+      
       <div class="badge-circle">
         <svg class="badge-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M12 2L3 7v5c0 5 3.5 9.5 9 10 5.5-.5 9-5 9-10V7l-9-5z"/>
@@ -54,95 +46,49 @@
         <span class="badge-label">Полная<br>Приватность</span>
       </div>
     </div>
-
-    <a class="btn-cta" href="#showcase">Присоединиться к Бете</a>
-  </section>
-
-  <section class="container" id="showcase">
-    <h2 class="section-title">Витрина экосистемы</h2>
-    <div class="cards-grid">
-      <article class="card card-featured reveal">
-        <div>
-          <span class="badge">Флагман студии • В разработке</span>
-          <h3>Безымянный Лес (Проект 7 Тайн)</h3>
-          <p class="card-text">
-            Бесконечная мистическая idle-RPG с гибридом 3D-леса и 2D-базы.
-            Мир с реальным временем по МСК, живой музыкой у реки и скрытыми
-            легендами, которые невозможно загуглить.
-          </p>
-        </div>
-        <div class="card-footer">
-          <button class="btn-primary btn-wish" type="button">В желаемое (Wishlist)</button>
-          <a class="btn-ghost" href="#manifesto">Поддержать напрямую</a>
-        </div>
-      </article>
-
-      <article class="card card-empty reveal" id="slots">
-        <div>
-          <span class="badge badge-muted">Свободный слот #01</span>
-          <h3>Место для независимого автора</h3>
-          <p class="card-text">
-            Площадка не берёт процент с продаж и донатов. Автор привязывает
-            собственный кошелёк или шлюз и получает 100% поддержки игроков.
-          </p>
-        </div>
-        <span class="status-text">Ожидает публикации...</span>
-      </article>
-
-      <article class="card card-empty reveal">
-        <div>
-          <span class="badge badge-muted">Свободный слот #02</span>
-          <h3>Экспериментальный полигон</h3>
-          <p class="card-text">
-            Пространство для авторских игр с душой, не вписывающихся
-            в алгоритмы крупных магазинов.
-          </p>
-        </div>
-        <span class="status-text">Ожидает публикации...</span>
-      </article>
-    </div>
-  </section>
-
-  <section class="container" id="manifesto">
-    <h2 class="section-title">Принципы</h2>
-    <div class="principles-grid">
-      <div class="principle reveal"><span class="p-num">01</span><h3>0% комиссий</h3><p>Витрина не участвует в движении средств. Донаты и платежи идут напрямую от игрока к автору.</p></div>
-      <div class="principle reveal"><span class="p-num">02</span><h3>Нулевой след</h3><p>Не храним почты, телефоны и деньги. Доступ — через локальный файл-ключ или сид-фразу на твоём устройстве.</p></div>
-      <div class="principle reveal"><span class="p-num">03</span><h3>Тайны нельзя загуглить</h3><p>Вся логика условий, счётчиков и отложенных таймеров живёт на сервере. Датамайнинг клиента бесполезен.</p></div>
-      <div class="principle reveal"><span class="p-num">04</span><h3>Живое время мира</h3><p>Единое время по МСК, погода, приливы и события синхронизированы с реальным миром.</p></div>
-      <div class="principle reveal"><span class="p-num">05</span><h3>Доверие без токсичности</h3><p>«Снятие маски» — только по обоюдному запросу. Настоящее лицо открывается тому, кому ты доверяешь.</p></div>
-      <div class="principle reveal"><span class="p-num">06</span><h3>Человек, а не корпорация</h3><p>Проект ведёт один человек без дедлайнов и обязательств. Игра растёт модулями, в комфортном темпе.</p></div>
-    </div>
-  </section>
-
-  <footer class="footer">
-    <div class="footer-inner">
-      <div class="footer-brand">
-        <span class="footer-logo">GHOSTLOGIC</span>
-        <span class="footer-studios">STUDIOS</span>
-      </div>
-      <div class="footer-socials">
-        <a href="#" aria-label="Discord">
-          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.3 4.4A19.8 19.8 0 0015.3 3l-.2.4a14.5 14.5 0 00-4.2 0L10.7 3a19.8 19.8 0 00-5 1.4A20.5 20.5 0 002 18.3a19.9 19.9 0 006 3l.5-.7a13 13 0 01-2-1l.5-.4a14 14 0 0012 0l.5.4a13 13 0 01-2 1l.5.7a19.9 19.9 0 006-3 20.5 20.5 0 00-3.7-13.9zM8.5 15.5c-1.2 0-2.2-1-2.2-2.3s1-2.3 2.2-2.3 2.2 1 2.2 2.3-1 2.3-2.2 2.3zm7 0c-1.2 0-2.2-1-2.2-2.3s1-2.3 2.2-2.3 2.2 1 2.2 2.3-1 2.3-2.2 2.3z"/></svg>
-        </a>
-        <a href="#" aria-label="Telegram">
-          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm4.6 7.1l-1.5 7.1c-.1.5-.4.6-.8.4l-2.2-1.6-1 1c-.1.1-.2.2-.5.2l.2-2.3 4.1-3.7c.2-.2 0-.3-.3-.1l-5.1 3.2-2.2-.7c-.5-.2-.5-.5.1-.7l8.5-3.3c.4-.1.7.1.6.5z"/></svg>
-        </a>
-      </div>
-    </div>
-    <p class="footer-copy">ghost-logic.ru • Локальная сборка v0.5</p>
-  </footer>
-
-</div>
-
-<div class="modal" id="key-modal" aria-hidden="true">
-  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="key-title">
-    <h3 id="key-title">Вход по ключу</h3>
-    <p>Аккаунты без почты и телефона. Доступ к экосистеме открывается локальным файлом-ключом или сид-фразой, которая хранится только на твоём устройстве.</p>
-    <p class="modal-note">Ключи выдаются авторам и участникам закрытой беты.</p>
-    <button class="btn-ghost" id="close-key" type="button">Закрыть</button>
+    
+    <a class="btn-cta" href="#beta">Присоединиться к Бете</a>
   </div>
-</div>
+</section>
+
+<!-- ===== БЛОК 2: ВИТРИНА (пока пусто, добавим потом) ===== -->
+<section class="container" id="showcase">
+  <h2 class="section-title">Витрина экосистемы</h2>
+  <div class="cards-grid">
+    <article class="card card-featured">
+      <div>
+        <span class="badge">Флагман студии • В разработке</span>
+        <h3>Безымянный Лес (Проект 7 Тайн)</h3>
+        <p class="card-text">
+          Бесконечная мистическая idle-RPG с гибридом 3D-леса и 2D-базы.
+          Мир с реальным временем по МСК, живой музыкой у реки и скрытыми
+          легендами, которые невозможно загуглить.
+        </p>
+      </div>
+      <div class="card-footer">
+        <button class="btn-primary btn-wish" type="button">В желаемое (Wishlist)</button>
+        <a class="btn-ghost" href="#manifesto">Поддержать напрямую</a>
+      </div>
+    </article>
+    
+    <article class="card card-empty">
+      <div>
+        <span class="badge badge-muted">Свободный слот #01</span>
+        <h3>Место для независимого автора</h3>
+        <p class="card-text">
+          Площадка не берёт процент с продаж и донатов. Автор привязывает
+          собственный кошелёк или шлюз и получает 100% поддержки игроков.
+        </p>
+      </div>
+      <span class="status-text">Ожидает публикации...</span>
+    </article>
+  </div>
+</section>
+
+<!-- ===== БЛОК 3: ФУТЕР (пока базовый, доработаем потом) ===== -->
+<footer class="footer">
+  <p class="footer-copy">ghost-logic.ru • Локальная сборка v0.6</p>
+</footer>
 
 <script src="fx.js"></script>
 </body>
