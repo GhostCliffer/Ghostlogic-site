@@ -1,14 +1,5 @@
 'use strict';
 
-/* =========================================================
-   GHOSTLOGIC — живой фон.
-   Лес = детальные спрайты елей (пряди хвои, не конусы),
-   качание стволов + колыхание листьев (спрайт-двойник),
-   луна с проблесками и сиянием, туман, путники с лампами,
-   птицы, светлячки. Всё тяжёлое запечено в спрайты —
-   в кадре только дешёвые drawImage.
-   ========================================================= */
-
 /* ---------- 1. КРОВЬ: нити из-под всех букв ---------- */
 (function blood() {
   const dripsContainer = document.getElementById('drips-container');
@@ -55,10 +46,10 @@ let quality = isMobile ? 0.75 : 1.0;
 const SPR_W = 240, SPR_H = 400;
 
 const Palettes = [
-  { trunk: '#2a3247', p: 46, r: 56, b: 84, jit: 26, alpha: 0.92 }, // дальний
-  { trunk: '#161c2b', p: 26, r: 32, b: 50, jit: 18, alpha: 0.95 }, // рядом
-  { trunk: '#0a0d15', p: 13, r: 16, b: 26, jit: 10, alpha: 1.0  }, // ближний
-  { trunk: '#020306', p: 5,  r: 6,  b: 11, jit: 4,  alpha: 1.0  }  // передний
+  { trunk: '#2a3247', p: 46, r: 56, b: 84, jit: 26, alpha: 0.92 },
+  { trunk: '#161c2b', p: 26, r: 32, b: 50, jit: 18, alpha: 0.95 },
+  { trunk: '#0a0d15', p: 13, r: 16, b: 26, jit: 10, alpha: 1.0  },
+  { trunk: '#020306', p: 5,  r: 6,  b: 11, jit: 4,  alpha: 1.0  }
 ];
 
 function bakeSpruce(seed, pal) {
@@ -71,7 +62,6 @@ function bakeSpruce(seed, pal) {
   const H = SPR_H * (0.88 + rnd() * 0.12);
   const trunkW = SPR_W * 0.035;
 
-  // ствол
   r.fillStyle = pal.trunk;
   r.beginPath();
   r.moveTo(cx - trunkW / 2, base);
@@ -81,7 +71,6 @@ function bakeSpruce(seed, pal) {
   r.closePath();
   r.fill();
 
-  // крона: ярусы поникших прядей хвои
   const tiers = 13 + Math.floor(rnd() * 4);
   const maxHalf = SPR_W * 0.44;
 
@@ -109,7 +98,6 @@ function bakeSpruce(seed, pal) {
       r.quadraticCurveTo(sx + side * len * 0.42, sy + droop * 0.3, ex, ey);
       r.stroke();
 
-      // хвоинки-иголки на конце пряди — рваная живая кромка
       const k = 1 + Math.floor(rnd() * 4);
       r.lineWidth = 0.7 + rnd() * 1.1;
       for (let q = 0; q < k; q++) {
@@ -120,7 +108,6 @@ function bakeSpruce(seed, pal) {
       }
     }
 
-    // тень под ярусом — глубина кроны
     r.strokeStyle = 'rgba(0,0,0,' + (0.22 + t * 0.25) + ')';
     r.lineWidth = 2 + t * 2;
     r.beginPath();
@@ -139,8 +126,8 @@ const spruceSet = [];
     for (let v = 0; v < 3; v++) {
       const seed = 1000 + layer * 131 + v * 37;
       variants.push({
-        a: bakeSpruce(seed, Palettes[layer]),
-        b: bakeSpruce(seed + 913, Palettes[layer])
+        a: bakeSpruce(seed, Palettes.at(layer)),
+        b: bakeSpruce(seed + 913, Palettes.at(layer))
       });
     }
     spruceSet.push(variants);
@@ -222,7 +209,6 @@ let moonX = 0, moonY = 0, moonR = 70;
 
 function buildScene() {
   const rnd = mulberry32(2024);
-  const counts = isMobile ? [14, 9, 6, 3] :;
 
   stars = [];
   const starCount = isMobile ? 70 : 150;
@@ -241,11 +227,11 @@ function buildScene() {
     fogItems.push({
       x: rnd() * width,
       y: height * (0.3 + rnd() * 0.55),
-      sprite: fogSprites[i % 3],
+      sprite: fogSprites.at(i % 3),
       scale: 1.2 + rnd() * 2.2,
       vx: (rnd() < 0.5 ? -1 : 1) * (4 + rnd() * 10),
       alpha: 0.5 + rnd() * 0.5,
-      band: i % 3 // в каком туманном проходе
+      band: i % 3
     });
   }
 
@@ -289,7 +275,6 @@ function buildScene() {
     });
   }
 
-  // виньетка запекается один раз на размер
   vignette = document.createElement('canvas');
   vignette.width = width; vignette.height = height;
   const vg = vignette.getContext('2d');
@@ -326,9 +311,8 @@ function drawSpruce(tree, layer, time) {
   ctx.save();
   ctx.translate(x, groundY);
   ctx.rotate(sway);
-  const spr = spruceSet[layer][tree.spriteIdx];
+  const spr = spruceSet.at(layer).at(tree.spriteIdx);
   ctx.drawImage(spr.a, -SPR_W * scale / 2, -SPR_H * scale, SPR_W * scale, SPR_H * scale);
-  // колыхание листьев: двойник с колеблющейся прозрачностью
   ctx.globalAlpha = 0.22 + 0.22 * Math.sin(time * 0.0009 + tree.phase * 3);
   ctx.drawImage(spr.b, -SPR_W * scale / 2, -SPR_H * scale, SPR_W * scale, SPR_H * scale);
   ctx.globalAlpha = 1;
@@ -337,6 +321,8 @@ function drawSpruce(tree, layer, time) {
 
 function makeTrees(layer, count, rnd) {
   const trees = [];
+  const groundArr = [0.8, 0.85, 0.92, 1.02];
+  const heightArr = [0.34, 0.48, 0.62, 0.78];
   for (let i = 0; i < count; i++) {
     const xf = (i + rnd()) / count;
     let x = xf;
@@ -344,8 +330,8 @@ function makeTrees(layer, count, rnd) {
     if (distFromCenter < 0.07 + layer * 0.03) x += (x < 0.5 ? -0.1 : 0.1);
     trees.push({
       xf: Math.min(1.02, Math.max(-0.02, x)),
-      groundF: [0.8, 0.85, 0.92, 1.02][layer] + (rnd() - 0.5) * 0.06,
-      h: height * ([0.34, 0.48, 0.62, 0.78][layer] + rnd() * 0.16),
+      groundF: groundArr.at(layer) + (rnd() - 0.5) * 0.06,
+      h: height * (heightArr.at(layer) + rnd() * 0.16),
       swaySpeed: 0.8 + rnd() * 0.9,
       phase: rnd() * Math.PI * 2,
       spriteIdx: Math.floor(rnd() * 3)
@@ -369,12 +355,11 @@ let treeLayers = [[], [], [], []];
 function drawMoon(time) {
   const breathe = 0.9 + 0.1 * Math.sin(time * 0.0006);
   ctx.globalAlpha = breathe;
-  const c = moonSprite.width / 3; // радиус в спрайте
+  const c = moonSprite.width / 3;
   const scale = moonR / c;
   const size = moonSprite.width * scale;
   ctx.drawImage(moonSprite, moonX - size / 2, moonY - size / 2, size, size);
 
-  // проблески: туман, ползущий по диску
   ctx.save();
   ctx.beginPath();
   ctx.arc(moonX, moonY, moonR * 0.98, 0, Math.PI * 2);
@@ -389,7 +374,6 @@ function drawMoon(time) {
   ctx.restore();
   ctx.globalAlpha = 1;
 
-  // пульсирующее кольцевое сияние
   const ringT = (time % 11000) / 11000;
   const rr = moonR * (1.15 + ringT * 1.4);
   const pa = 0.28 * (1 - ringT) * breathe;
@@ -412,7 +396,6 @@ function drawFigure(f, time) {
   ctx.translate(f.x, baseY - bob);
   ctx.rotate(tilt);
 
-  // свечение вокруг
   const glow = ctx.createRadialGradient(0, -45 * c, 5, 0, -45 * c, 110 * c);
   glow.addColorStop(0, 'rgba(65, 78, 105, 0.2)');
   glow.addColorStop(1, 'rgba(5, 5, 8, 0)');
@@ -420,7 +403,6 @@ function drawFigure(f, time) {
   ctx.beginPath(); ctx.arc(0, -45 * c, 110 * c, 0, Math.PI * 2); ctx.fill();
 
   ctx.fillStyle = '#05060a';
-  // ноги
   ctx.beginPath();
   ctx.moveTo(-7 * c, -28 * c); ctx.lineTo(-10 * c, -5 * c + legOff * 0.4);
   ctx.lineTo(-5 * c, -5 * c + legOff * 0.4); ctx.lineTo(-3 * c, -28 * c);
@@ -429,21 +411,20 @@ function drawFigure(f, time) {
   ctx.moveTo(3 * c, -28 * c); ctx.lineTo(5 * c, -5 * c - legOff * 0.4);
   ctx.lineTo(10 * c, -5 * c - legOff * 0.4); ctx.lineTo(7 * c, -28 * c);
   ctx.closePath(); ctx.fill();
-  // плащ
+
   const coatSway = Math.sin(walkCycle * 2) * 2.5 * c;
   ctx.beginPath();
   ctx.moveTo(-11 * c, -68 * c); ctx.lineTo(11 * c, -68 * c);
   ctx.lineTo(17 * c + coatSway, -18 * c);
   ctx.quadraticCurveTo(0, -22 * c, -17 * c + coatSway, -18 * c);
   ctx.closePath(); ctx.fill();
-  // голова и капюшон
+
   ctx.beginPath(); ctx.arc(0, -77 * c, 8.5 * c, 0, Math.PI * 2); ctx.fill();
   ctx.beginPath();
   ctx.moveTo(-8 * c, -75 * c);
   ctx.quadraticCurveTo(0, -91 * c, 8 * c, -75 * c);
   ctx.closePath(); ctx.fill();
 
-  // лампа с поднятым пламенем
   const flick = 0.75 + 0.25 * Math.sin(time * 0.004 + f.lampFlick) * Math.sin(time * 0.011 + f.phase);
   const lx = 15 * c * f.dir, ly = -36 * c;
   const lampGlow = ctx.createRadialGradient(lx, ly, 0, lx, ly, 30 * c);
@@ -454,7 +435,7 @@ function drawFigure(f, time) {
   ctx.beginPath(); ctx.arc(lx, ly, 30 * c, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = 'rgba(255, 210, 120, ' + (0.9 * flick).toFixed(3) + ')';
   ctx.beginPath(); ctx.arc(lx, ly, 2.2 * c, 0, Math.PI * 2); ctx.fill();
-  // пул света на земле
+
   const pool = ctx.createRadialGradient(lx, baseY - bob + 2, 2, lx, baseY - bob + 2, 42 * c);
   pool.addColorStop(0, 'rgba(255, 190, 100, ' + (0.1 * flick).toFixed(3) + ')');
   pool.addColorStop(1, 'rgba(0,0,0,0)');
@@ -503,7 +484,6 @@ function animate(now) {
   prev = now;
   const time = now;
 
-  // стражник FPS: просело — тихо снижаем качество, запас — поднимаем
   fpsAcc += dt; fpsFrames++;
   if (fpsFrames >= 50) {
     const avg = (fpsAcc / fpsFrames) * 1000;
@@ -512,7 +492,6 @@ function animate(now) {
     else if (avg < 13 && quality < 1) { quality = Math.min(1, quality + 0.1); resize(); }
   }
 
-  // небо
   const sky = ctx.createLinearGradient(0, 0, 0, height);
   sky.addColorStop(0, '#04050a');
   sky.addColorStop(0.55, '#0a0d18');
@@ -520,7 +499,6 @@ function animate(now) {
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, width, height);
 
-  // звёзды
   for (const st of stars) {
     const a = 0.25 + ((Math.sin(time * 0.001 * st.speed + st.phase) + 1) / 2) * 0.7;
     ctx.fillStyle = 'rgba(220, 226, 240, ' + a.toFixed(3) + ')';
@@ -529,11 +507,11 @@ function animate(now) {
   drawMoon(time);
 
   // слой 0 — дальний
-  for (const tr of treeLayers) drawSpruce(tr, 0, time);
+  for (const tr of treeLayers.at(0)) drawSpruce(tr, 0, time);
   drawFogBand(0, time, 1);
 
   // слой 1
-  for (const tr of treeLayers) drawSpruce(tr, 1, time);
+  for (const tr of treeLayers.at(1)) drawSpruce(tr, 1, time);
 
   // дальние путники
   for (const f of figures) {
@@ -556,7 +534,7 @@ function animate(now) {
   }
 
   // слой 2
-  for (const tr of treeLayers) drawSpruce(tr, 2, time);
+  for (const tr of treeLayers.at(2)) drawSpruce(tr, 2, time);
 
   // ближние путники
   for (const f of figures) {
@@ -569,7 +547,7 @@ function animate(now) {
   }
 
   // слой 3 — передний, редкий и крупный
-  for (const tr of treeLayers) drawSpruce(tr, 3, time);
+  for (const tr of treeLayers.at(3)) drawSpruce(tr, 3, time);
 
   // стелющийся туман у земли
   drawFogBand(2, time, 1.6);
