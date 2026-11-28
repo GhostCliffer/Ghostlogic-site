@@ -13,7 +13,6 @@ body {
   overflow-x: hidden;
 }
 
-/* Canvas фона — строго позади всего */
 #moon-canvas, #bg-canvas {
   position: fixed;
   inset: 0;
@@ -29,7 +28,6 @@ body {
   z-index: 2;
 }
 
-/* ---------- Шапка ---------- */
 .topbar {
   display: flex;
   justify-content: space-between;
@@ -77,13 +75,12 @@ body {
 }
 .btn-key:hover { border-color: #8a0303; color: #fff; }
 
-/* ---------- Hero ---------- */
 .hero {
   text-align: center;
   padding: 60px 20px 80px;
 }
 
-/* Логотип — Rubik Wet Paint даёт естественные потёки БЕЗ анимаций */
+/* Логотип — СТАТИЧНЫЙ, без анимации */
 .main-logo-text {
   font-family: 'Rubik Wet Paint', cursive;
   font-weight: 400;
@@ -113,7 +110,6 @@ body {
   flex-wrap: wrap;
 }
 
-/* ---------- Кнопки ---------- */
 .btn-primary, .btn-ghost {
   display: inline-block;
   padding: 13px 26px;
@@ -140,7 +136,6 @@ body {
 }
 .btn-ghost:hover { border-color: #4a4a5e; color: #fff; }
 
-/* ---------- Витрина ---------- */
 .container { max-width: 1100px; margin: 0 auto; padding: 40px 20px 70px; scroll-margin-top: 80px; }
 
 .section-title {
@@ -189,7 +184,6 @@ body {
 .card-footer { display: flex; gap: 10px; flex-wrap: wrap; }
 .status-text { font-size: 0.85rem; color: #5c5c6b; font-style: italic; }
 
-/* ---------- Принципы ---------- */
 .principles-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
 
 .principle {
@@ -210,7 +204,6 @@ body {
 .principle h3 { font-size: 1.05rem; color: #fff; margin-bottom: 8px; }
 .principle p { font-size: 0.9rem; color: #9696a8; }
 
-/* ---------- Модалка ---------- */
 .modal {
   position: fixed; inset: 0;
   display: flex; align-items: center; justify-content: center;
@@ -235,7 +228,6 @@ body {
 .modal-box p { color: #a4a4b5; font-size: 0.95rem; margin-bottom: 12px; }
 .modal-note { color: #6d6d7e; font-size: 0.85rem; font-style: italic; }
 
-/* ---------- Подвал ---------- */
 .footer {
   text-align: center;
   padding: 40px 20px;
@@ -246,11 +238,9 @@ body {
 }
 .footer-copy { margin-top: 8px; font-size: 0.8rem; color: #454552; }
 
-/* ---------- Reveal ---------- */
 .reveal { opacity: 0; transform: translateY(22px); transition: opacity 0.6s ease, transform 0.6s ease; }
 .reveal.visible { opacity: 1; transform: none; }
 
-/* ---------- Мобильная ---------- */
 @media (max-width: 720px) {
   .topbar { padding: 14px 5%; }
   .nav-links { gap: 14px; }

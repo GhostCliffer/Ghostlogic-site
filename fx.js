@@ -30,10 +30,9 @@
     precision mediump float;
     uniform float u_time;
     uniform vec2 u_resolution;
-    uniform vec2 u_moonCenter;   // в пикселях
-    uniform float u_moonRadius;  // в пикселях
+    uniform vec2 u_moonCenter;
+    uniform float u_moonRadius;
 
-    // Simplex 2D noise
     vec3 mod289(vec3 x){return x-floor(x*(1.0/289.0))*289.0;}
     vec2 mod289(vec2 x){return x-floor(x*(1.0/289.0))*289.0;}
     vec3 permute(vec3 x){return mod289(((x*34.0)+1.0)*x);}
@@ -66,20 +65,16 @@
 
       if(dist > u_moonRadius + 2.0) discard;
 
-      // Нормализованные координаты внутри луны
       vec2 mUV = d / u_moonRadius;
 
-      // Кратеры — несколько октав noise
       float n1 = snoise(mUV * 3.0);
       float n2 = snoise(mUV * 6.0 + 10.0);
       float n3 = snoise(mUV * 12.0 + 20.0);
       float n4 = snoise(mUV * 24.0 + 30.0);
       float craters = n1*0.5 + n2*0.25 + n3*0.125 + n4*0.0625;
 
-      // Моря (тёмные большие пятна)
       float maria = snoise(mUV * 1.8 + 5.0);
 
-      // Базовые цвета
       vec3 highland = vec3(0.82, 0.84, 0.88);
       vec3 lowland  = vec3(0.55, 0.58, 0.64);
       vec3 craterD  = vec3(0.45, 0.48, 0.54);
@@ -87,18 +82,15 @@
       vec3 col = mix(highland, lowland, smoothstep(-0.1, 0.3, maria));
       col = mix(col, craterD, smoothstep(0.15, 0.5, craters) * 0.55);
 
-      // Освещение (свет слева-сверху)
       vec3 lightDir = normalize(vec3(-0.6, 0.5, 0.8));
       vec3 normal = vec3(mUV, sqrt(max(0.0, 1.0 - dot(mUV,mUV))));
       float diff = max(dot(normal, lightDir), 0.0);
       float ambient = 0.25;
       col *= (ambient + diff * 0.85);
 
-      // Свечение по краям (атмосфера)
       float edge = 1.0 - smoothstep(0.85, 1.0, dist / u_moonRadius);
       col += vec3(0.15, 0.18, 0.25) * edge * 0.5;
 
-      // Мягкий край луны
       float alpha = 1.0 - smoothstep(u_moonRadius - 1.5, u_moonRadius + 1.5, dist);
 
       gl_FragColor = vec4(col, alpha);
@@ -152,10 +144,10 @@
 
     gl.useProgram(moonProg);
 
-    // Луна в верхней части, но выше логотипа
+    // Луна по центру верхней части экрана, большая
     const moonX = W * 0.5;
-    const moonY = H * 0.28;
-    const moonR = Math.min(W, H) * 0.14;
+    const moonY = H * 0.22;
+    const moonR = Math.min(W, H) * 0.22;
 
     gl.uniform2f(uMoonCenter, moonX * DPR, moonY * DPR);
     gl.uniform1f(uMoonRadius, moonR * DPR);
@@ -170,7 +162,6 @@
 
   function rand(a, b) { return a + Math.random() * (b - a); }
 
-  // Порывистый ветер — сумма синусов с разными частотами
   function gustWind(t, phase) {
     return Math.sin(t * 0.0008 + phase) * 0.6
          + Math.sin(t * 0.0021 + phase * 1.7) * 0.3
@@ -178,7 +169,6 @@
   }
 
   function buildScene() {
-    // Звёзды
     stars.length = 0;
     for (let i = 0, n = Math.floor(W / 7); i < n; i++) {
       stars.push({
@@ -190,7 +180,6 @@
       });
     }
 
-    // Светлячки
     fireflies.length = 0;
     for (let i = 0, n = Math.floor(W / 55); i < n; i++) {
       fireflies.push({
@@ -202,7 +191,6 @@
       });
     }
 
-    // Деревья — 3 слоя, каждое со своей фазой/амплитудой
     trees.length = 0;
     for (let layer = 0; layer < TREE_LAYERS; layer++) {
       const baseY = H * (0.68 + layer * 0.11);
@@ -210,17 +198,23 @@
       const count = Math.floor(W / spacing) + 2;
       for (let i = 0; i < count; i++) {
         const x = i * spacing + rand(-15, 15);
-        const h = rand(90, 150) - layer * 20;
-        const w = rand(35, 55) - layer * 6;
+        // Разная высота и ширина для каждого дерева
+        const h = rand(80, 160) - layer * 15;
+        const w = rand(30, 60) - layer * 5;
+        // Разный наклон ствола
+        const lean = rand(-0.08, 0.08);
+        // Разные оттенки зелёного/синего
+        const hue = rand(195, 215) + layer * 5;
+        const sat = rand(12, 25) + layer * 3;
+        const light = rand(4, 10) + layer * 2;
+
         trees.push({
           x, y: baseY + rand(-15, 15),
-          w, h, layer,
+          w, h, layer, lean,
           windPhase: rand(0, Math.PI * 2),
           windAmp: rand(0.025, 0.07) * (layer + 1) * 0.6,
           alpha: 0.35 + layer * 0.28,
-          hue: 200 + layer * 8,
-          sat: 15 + layer * 5,
-          light: 6 + layer * 2
+          hue, sat, light
         });
       }
     }
@@ -228,7 +222,6 @@
   }
 
   function drawTree(t) {
-    // Порыв ветра для этого дерева
     const wind = gustWind(time, t.windPhase) * t.windAmp * t.h;
     const cx = t.x + t.w / 2;
     const baseY = t.y;
@@ -236,25 +229,33 @@
     ctx.save();
     ctx.globalAlpha = t.alpha;
 
-    // Ствол (чуть качается у основания)
+    // Ствол с наклоном
     const trunkSway = wind * 0.15;
-    ctx.fillStyle = `hsl(${t.hue}, ${t.sat}%, ${t.light}%)`;
-    ctx.fillRect(cx - t.w * 0.04 + trunkSway, baseY - t.h * 0.18, t.w * 0.08, t.h * 0.18);
+    const trunkTopX = cx + t.lean * t.h * 0.3 + trunkSway;
+    const trunkBotX = cx + t.lean * t.h * 0.1;
 
-    // Крона — 3 яруса, верхний качается сильнее
+    ctx.strokeStyle = `hsl(${t.hue}, ${t.sat}%, ${t.light}%)`;
+    ctx.lineWidth = t.w * 0.08;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(trunkBotX, baseY);
+    ctx.lineTo(trunkTopX, baseY - t.h * 0.2);
+    ctx.stroke();
+
+    // Крона — 3 яруса, каждый со своим наклоном
     for (let i = 0; i < 3; i++) {
-      const layerH = t.h * (0.48 - i * 0.1);
-      const layerW = t.w * (1.1 - i * 0.22);
-      const layerTop = baseY - t.h + t.h * (i * 0.26);
-      // Верхушка качается больше
-      const sway = wind * (0.3 + i * 0.35);
+      const layerH = t.h * (0.5 - i * 0.12);
+      const layerW = t.w * (1.2 - i * 0.25);
+      const layerTop = baseY - t.h + t.h * (i * 0.28);
+      const sway = wind * (0.3 + i * 0.4);
+      const layerLean = t.lean * (1 + i * 0.3);
 
       const shade = t.light + 2 + i * 1.5;
       ctx.fillStyle = `hsl(${t.hue}, ${t.sat}%, ${shade}%)`;
       ctx.beginPath();
-      ctx.moveTo(cx + sway, layerTop);
-      ctx.lineTo(cx + layerW / 2 + sway * 0.6, layerTop + layerH);
-      ctx.lineTo(cx - layerW / 2 + sway * 0.6, layerTop + layerH);
+      ctx.moveTo(cx + layerLean * t.h + sway, layerTop);
+      ctx.lineTo(cx + layerW / 2 + layerLean * t.h * 0.5 + sway * 0.6, layerTop + layerH);
+      ctx.lineTo(cx - layerW / 2 + layerLean * t.h * 0.5 + sway * 0.6, layerTop + layerH);
       ctx.closePath();
       ctx.fill();
     }
@@ -265,7 +266,6 @@
   function drawBg() {
     ctx.clearRect(0, 0, W, H);
 
-    // Небо
     const sky = ctx.createLinearGradient(0, 0, 0, H);
     sky.addColorStop(0, '#03030a');
     sky.addColorStop(0.5, '#06060f');
@@ -273,7 +273,6 @@
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, W, H);
 
-    // Звёзды
     for (const s of stars) {
       const tw = s.base + Math.sin(time * s.speed + s.phase) * 0.3;
       ctx.globalAlpha = Math.max(0.1, tw);
@@ -284,7 +283,6 @@
     }
     ctx.globalAlpha = 1;
 
-    // Туман между слоями
     const fog = ctx.createLinearGradient(0, H * 0.62, 0, H * 0.88);
     fog.addColorStop(0, 'rgba(40,50,80,0)');
     fog.addColorStop(0.5, 'rgba(40,50,80,0.09)');
@@ -292,10 +290,8 @@
     ctx.fillStyle = fog;
     ctx.fillRect(0, H * 0.62, W, H * 0.26);
 
-    // Деревья
     for (const t of trees) drawTree(t);
 
-    // Светлячки
     for (const f of fireflies) {
       f.x += f.vx; f.y += f.vy;
       if (f.x < -10) f.x = W + 10;
@@ -313,7 +309,6 @@
       ctx.fill();
     }
 
-    // Виньетка для читаемости
     const vig = ctx.createRadialGradient(W / 2, H * 0.45, H * 0.25, W / 2, H * 0.45, H * 0.95);
     vig.addColorStop(0, 'rgba(0,0,0,0)');
     vig.addColorStop(1, 'rgba(0,0,0,0.65)');
@@ -321,7 +316,6 @@
     ctx.fillRect(0, 0, W, H);
   }
 
-  // ========== Resize ==========
   function resize() {
     DPR = Math.min(window.devicePixelRatio || 1, 2);
     W = window.innerWidth;
@@ -340,7 +334,6 @@
     buildScene();
   }
 
-  // ========== Loop ==========
   function loop() {
     time += 16;
     drawMoon();
@@ -348,13 +341,11 @@
     requestAnimationFrame(loop);
   }
 
-  // ========== Init ==========
   window.addEventListener('resize', resize);
   resize();
   initMoon();
   loop();
 
-  // ========== Reveal при скролле ==========
   const revealEls = document.querySelectorAll('.reveal');
   if ('IntersectionObserver' in window) {
     const io = new IntersectionObserver((entries) => {
@@ -370,7 +361,6 @@
     revealEls.forEach(el => el.classList.add('visible'));
   }
 
-  // ========== Wishlist ==========
   const wishBtn = document.querySelector('.btn-wish');
   if (wishBtn) {
     const KEY = 'ghostlogic_wishlist';
@@ -387,7 +377,6 @@
     });
   }
 
-  // ========== Модалка ==========
   const modal = document.getElementById('key-modal');
   const openBtn = document.getElementById('open-key');
   const closeBtn = document.getElementById('close-key');
