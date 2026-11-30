@@ -1,82 +1,230 @@
 /* =========================================================
-   overlay.css — реалистичная дымка от GHOSTLOGIC
+   GHOSTLOGIC — лендинг
+   Слои: 0 = фон (body), 1 = дым, 2 = UI
    ========================================================= */
 
-.title-smoke {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 3;
-  overflow: hidden;
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html, body {
+    width: 100%;
+    height: 100vh;
+    overflow: hidden;
+    background: #000;
+    font-family: 'Cinzel', serif;
+}
+
+/* СЛОЙ 0: фон */
+body {
+    background-image: url('bg-hero.jpg');
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+    position: relative;
+}
+
+/* =========================================================
+   СЛОЙ 1: дым
+   ========================================================= */
+.smoke-container {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    overflow: hidden;
+}
+
+.smoke-zone {
+    position: absolute;
+    inset: 0;
 }
 
 .smoke-point {
-  position: absolute;
-  left: var(--x);
-  top: 22%;
-  width: 10vw;
-  height: 15vw;
-  max-width: 150px;
-  max-height: 200px;
-  transform: translate(-50%, -50%);
-  background: radial-gradient(ellipse 60% 70% at 50% 50%, rgba(180, 195, 215, 0.08), transparent 70%);
-  filter: blur(25px);
-  opacity: 0;
-  animation: smokeRise 12s ease-in-out infinite;
-  animation-delay: var(--delay);
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    width: 22vw;
+    height: 22vw;
+    max-width: 320px;
+    max-height: 320px;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(
+        ellipse 70% 60% at 50% 50%,
+        rgba(var(--color), 0.18),
+        rgba(var(--color), 0.06) 40%,
+        transparent 70%
+    );
+    filter: blur(30px);
+    opacity: 0;
+    will-change: transform, opacity;
+    animation-name: smokeDrift;
+    animation-duration: var(--dur);
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+    animation-delay: var(--delay);
 }
 
-/* Дополнительные слои для объёма */
-.smoke-point::before,
-.smoke-point::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse 50% 60% at 50% 50%, rgba(200, 210, 225, 0.06), transparent 65%);
-  filter: blur(30px);
-  animation: smokeDrift 15s ease-in-out infinite;
-  animation-delay: calc(var(--delay) + 2s);
+/* Доп. слой для объёма */
+.smoke-point::before {
+    content: "";
+    position: absolute;
+    inset: -20%;
+    background: radial-gradient(
+        ellipse 60% 50% at 50% 50%,
+        rgba(var(--color), 0.10),
+        transparent 65%
+    );
+    filter: blur(40px);
+    animation: smokePulse calc(var(--dur) * 1.3) ease-in-out infinite;
+    animation-delay: var(--delay);
 }
 
-.smoke-point::after {
-  background: radial-gradient(ellipse 70% 50% at 50% 50%, rgba(160, 175, 195, 0.05), transparent 60%);
-  filter: blur(35px);
-  animation-delay: calc(var(--delay) + 4s);
-  animation-duration: 18s;
-}
+/* =========================================================
+   АНИМАЦИИ
+   ========================================================= */
 
-@keyframes smokeRise {
-  0%   { opacity: 0;   transform: translate(-50%, -30%) scale(0.8); }
-  15%  { opacity: 0.6; }
-  40%  { opacity: 0.4; }
-  70%  { opacity: 0.2; }
-  100% { opacity: 0;   transform: translate(-50%, -90%) scale(1.4); }
-}
-
+/* Базовое движение — зависит от зоны (переопределяется ниже) */
 @keyframes smokeDrift {
-  0%   { opacity: 0;   transform: translate(-50%, -40%) scale(0.9) rotate(0deg); }
-  20%  { opacity: 0.5; }
-  50%  { opacity: 0.3; }
-  80%  { opacity: 0.1; }
-  100% { opacity: 0;   transform: translate(-50%, -100%) scale(1.5) rotate(10deg); }
+    0%   { opacity: 0;   transform: translate(-50%, -50%) scale(0.85); }
+    20%  { opacity: 0.9; }
+    50%  { opacity: 0.55; }
+    80%  { opacity: 0.25; }
+    100% { opacity: 0;   transform: translate(-50%, -50%) scale(1.35); }
 }
 
-@media (max-width: 640px) {
-  .smoke-point {
-    top: 20%;
-    width: 15vw;
-    height: 20vw;
-    filter: blur(20px);
-  }
-  .smoke-point::before { filter: blur(25px); }
-  .smoke-point::after { filter: blur(30px); }
+@keyframes smokePulse {
+    0%, 100% { opacity: 0.4; transform: scale(1); }
+    50%      { opacity: 0.8; transform: scale(1.1); }
 }
 
+/* Машина — дым плывёт ВЛЕВО (горизонтально) */
+.zone-car .smoke-point {
+    animation-name: smokeCar;
+}
+@keyframes smokeCar {
+    0%   { opacity: 0;   transform: translate(-30%, -50%) scale(0.9); }
+    25%  { opacity: 0.9; }
+    60%  { opacity: 0.5; }
+    100% { opacity: 0;   transform: translate(-120%, -50%) scale(1.4); }
+}
+
+/* Человек — дым поднимается ВВЕРХ */
+.zone-man .smoke-point {
+    animation-name: smokeRise;
+}
+@keyframes smokeRise {
+    0%   { opacity: 0;   transform: translate(-50%, -20%) scale(0.85); }
+    20%  { opacity: 0.85; }
+    55%  { opacity: 0.45; }
+    100% { opacity: 0;   transform: translate(-50%, -140%) scale(1.45); }
+}
+
+/* Луна — лёгкая дымка, плывёт ВПРАВО, очень медленно */
+.zone-moon .smoke-point {
+    animation-name: smokeMoon;
+    filter: blur(45px);
+}
+@keyframes smokeMoon {
+    0%   { opacity: 0;   transform: translate(-50%, -50%) scale(1); }
+    30%  { opacity: 0.5; }
+    70%  { opacity: 0.3; }
+    100% { opacity: 0;   transform: translate(30%, -50%) scale(1.25); }
+}
+
+/* Общий низ — стелется по горизонтали, чуть вверх */
+.zone-base .smoke-point {
+    animation-name: smokeBase;
+    filter: blur(35px);
+}
+@keyframes smokeBase {
+    0%   { opacity: 0;   transform: translate(-50%, -30%) scale(0.9); }
+    25%  { opacity: 0.7; }
+    60%  { opacity: 0.4; }
+    100% { opacity: 0;   transform: translate(-50%, -80%) scale(1.3); }
+}
+
+/* =========================================================
+   СЛОЙ 2: UI
+   ========================================================= */
+.auth-button {
+    position: fixed;
+    top: 32px;
+    right: 32px;
+    z-index: 10;
+    padding: 12px 28px;
+    font-family: 'Cinzel', serif;
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: rgba(220, 230, 245, 0.9);
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(180, 200, 230, 0.25);
+    border-radius: 2px;
+    text-decoration: none;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    transition: all 0.4s ease;
+    opacity: 0;
+    transform: translateY(-10px);
+    animation: fadeInDown 1s ease 0.5s forwards;
+}
+
+.auth-button:hover {
+    color: #fff;
+    background: rgba(0, 0, 0, 0.55);
+    border-color: rgba(200, 220, 245, 0.6);
+    box-shadow: 0 0 20px rgba(150, 180, 220, 0.35);
+    letter-spacing: 0.2em;
+}
+
+@keyframes fadeInDown {
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* =========================================================
+   АДАПТИВ
+   ========================================================= */
+@media (max-width: 768px) {
+    .smoke-point {
+        width: 35vw;
+        height: 35vw;
+        filter: blur(25px);
+    }
+    .smoke-point::before { filter: blur(30px); }
+    .zone-moon .smoke-point { filter: blur(35px); }
+    .zone-base .smoke-point { filter: blur(28px); }
+
+    .auth-button {
+        top: 20px;
+        right: 20px;
+        padding: 10px 20px;
+        font-size: 12px;
+    }
+}
+
+@media (max-width: 480px) {
+    /* На совсем маленьких — убираем луну и часть нижнего дыма для производительности */
+    .zone-moon { display: none; }
+    .zone-base .smoke-point:nth-child(n+4) { display: none; }
+}
+
+/* Уважение к пользователю: отключаем анимации если он просил */
 @media (prefers-reduced-motion: reduce) {
-  .smoke-point,
-  .smoke-point::before,
-  .smoke-point::after {
-    animation: none;
-    opacity: 0.3;
-  }
+    .smoke-point,
+    .smoke-point::before {
+        animation: none !important;
+        opacity: 0.35;
+    }
+    .auth-button {
+        animation: none;
+        opacity: 1;
+        transform: none;
+    }
 }
