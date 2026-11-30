@@ -5,33 +5,32 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ghostlogic.dev</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="overlay.css">
 </head>
 <body>
   <div class="bg-layer">
     <img src="bg-hero.jpg" alt="" class="bg-image">
     <div class="vignette"></div>
-    
-    <!-- Дымка от каждой буквы -->
-    <div class="title-smoke">
-      <div class="smoke-point" style="--x: 18%; --delay: 0s;"></div>
-      <div class="smoke-point" style="--x: 28%; --delay: 0.8s;"></div>
-      <div class="smoke-point" style="--x: 38%; --delay: 1.6s;"></div>
-      <div class="smoke-point" style="--x: 48%; --delay: 2.4s;"></div>
-      <div class="smoke-point" style="--x: 58%; --delay: 3.2s;"></div>
-      <div class="smoke-point" style="--x: 68%; --delay: 4.0s;"></div>
-      <div class="smoke-point" style="--x: 78%; --delay: 4.8s;"></div>
-      <div class="smoke-point" style="--x: 88%; --delay: 5.6s;"></div>
-      <div class="smoke-point" style="--x: 93%; --delay: 6.4s;"></div>
-      <div class="smoke-point" style="--x: 98%; --delay: 7.2s;"></div>
-    </div>
   </div>
+
+  <h1 class="game-title">
+    <span class="letter" data-letter="G">G<div class="smoke"></div></span>
+    <span class="letter" data-letter="H">H<div class="smoke"></div></span>
+    <span class="letter" data-letter="O">O<div class="smoke"></div></span>
+    <span class="letter" data-letter="S">S<div class="smoke"></div></span>
+    <span class="letter" data-letter="T">T<div class="smoke"></div></span>
+    <span class="letter" data-letter="L">L<div class="smoke"></div></span>
+    <span class="letter" data-letter="O">O<div class="smoke"></div></span>
+    <span class="letter" data-letter="G">G<div class="smoke"></div></span>
+    <span class="letter" data-letter="I">I<div class="smoke"></div></span>
+    <span class="letter" data-letter="C">C<div class="smoke"></div></span>
+  </h1>
 
   <header class="topbar">
     <a class="auth-btn" href="#">Авторизоваться</a>
   </header>
-
-  <script src="fx.js"></script>
 </body>
 </html>
