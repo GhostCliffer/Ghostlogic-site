@@ -3,22 +3,103 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ghostlogic.dev</title>
+  <title>ghostlogic.dev — WITHERING</title>
+  <meta name="description" content="WITHERING — бесконечная idle-RPG о живом мире, где тайны нельзя загуглить. Проект студии ghostlogic.dev.">
+
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="overlay.css">
 </head>
 <body>
-  <div class="bg-layer">
-    <img src="bg-hero.jpg" alt="" class="bg-image">
-    <div class="fog"></div>
-    <div class="glow"></div>
-    <div class="vignette"></div>
-  </div>
+  <div class="grain" aria-hidden="true"></div>
 
   <header class="topbar">
-    <a class="auth-btn" href="#">Авторизоваться</a>
+    <a class="brand" href="#hero"><span class="brand-mark">◈</span> ghostlogic<span class="tld">.dev</span></a>
+    <nav class="topnav">
+      <a href="#world">Мир</a>
+      <a href="#stone">Камень Первых</a>
+      <a href="#join">В желаемое</a>
+    </nav>
   </header>
 
+  <main>
+    <section id="hero" class="hero">
+      <div class="hero-bg" data-parallax></div>
+      <div class="hero-glow" data-parallax="2"></div>
+      <div class="hero-fog" aria-hidden="true"></div>
+      <div class="hero-vignette"></div>
+
+      <button class="ghost-spot" style="--x:80%;--y:60%" data-whisper="Ветер качнул ветку. Или тебе показалось?"></button>
+      <button class="ghost-spot" style="--x:11%;--y:38%" data-whisper="Где-то далеко ухнуло. Ты не обернулся."></button>
+      <button class="ghost-spot" style="--x:64%;--y:84%" data-whisper="Туман сгустился на секунду. Просто на секунду."></button>
+
+      <div class="hero-card">
+        <p class="kicker">Живой мир · Реальное время по МСК · Тайны, которые нельзя загуглить</p>
+        <h1 class="hero-title">Игра, которая <em>помнит</em> тебя,<br>даже когда ты ушёл.</h1>
+        <p class="hero-sub">WITHERING — бесконечная idle-RPG о городских легендах. Здесь награду высекают не за чек-лист, а за то, что ты заметил то, чего не должен был.</p>
+        <div class="hero-cta">
+          <a class="btn btn-primary" href="#join" id="wishlistBtn">В желаемое</a>
+          <a class="btn btn-ghost" href="#stone">Прочитать Камень Первых</a>
+        </div>
+        <p class="hero-note">Бета — по приглашению. Публичный доступ откроется позже. Никаких дедлайнов — только тайна.</p>
+      </div>
+
+      <a class="scroll-cue" href="#world" aria-label="Листать вниз"><span></span></a>
+    </section>
+
+    <section id="world" class="world reveal">
+      <h2 class="section-title">Четыре уровня того, чего не видно</h2>
+      <div class="pillars">
+        <article class="pillar"><span class="pillar-num">I</span><h3>Базовые</h3><p>Понятные и открытые. Быстрый дофамин и обучение механикам мира.</p></article>
+        <article class="pillar"><span class="pillar-num">II</span><h3>Редкие</h3><p>Долгие и сложные, но честные. Долгосрочный гринд и оптимизация пути.</p></article>
+        <article class="pillar"><span class="pillar-num">III</span><h3>Ультраредкие</h3><p>Зависят от тонких обстоятельств: грозы, прилива, точного времени по МСК.</p></article>
+        <article class="pillar pillar-legend"><span class="pillar-num">IV</span><h3>Легенды</h3><p>Без описания. Прилетают с задержкой 1–14 дней, сбивая со следа. Генератор мифов.</p></article>
+      </div>
+      <p class="world-quote">«Есть слух, что такие существуют. Но существуют ли они?»</p>
+    </section>
+
+    <section id="stone" class="stone reveal">
+      <div class="stone-inner">
+        <h2 class="section-title blackletter">Камень Первых</h2>
+        <p class="stone-lead">На этом монументе навсегда высекаются имена тех, кто видел мир до всех. Нажми на камень — он ещё помнит.</p>
+
+        <div class="monument" id="monument" role="button" tabindex="0" aria-label="Камень Первых — показать имена">
+          <div class="monument-face">
+            <span class="monument-inscription blackletter">Камень<br>Первых</span>
+          </div>
+          <ul class="names" id="names" hidden>
+            <li>Куплинов</li>
+            <li>ник_первого_друга</li>
+            <li>ник_второго_друга</li>
+            <li>ник_третьего_друга</li>
+          </ul>
+        </div>
+
+        <p class="stone-hint">Имена первых тестеров появятся здесь после закрытой беты. Сейчас камень почти пуст — и это тоже часть легенды.</p>
+      </div>
+    </section>
+
+    <section id="join" class="join reveal">
+      <h2 class="section-title">Стань одним из первых из первых</h2>
+      <p>Мы не просим у тебя почту, телефон или лицо. Только тайну и желание разгадать её раньше других.</p>
+      <div class="channels">
+        <a class="btn btn-primary" href="#" id="wishlistBtn2">В желаемое</a>
+        <a class="btn btn-ghost" href="#" rel="noopener">Discord</a>
+        <a class="btn btn-ghost" href="#" rel="noopener">Telegram</a>
+        <a class="btn btn-ghost" href="#" rel="noopener">GitHub</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>ghostlogic.dev — площадка с нулевой комиссией и нулевым следом. Мы не храним твои данные, твоё лицо и твои деньги. Только тайны.</p>
+    <p class="copy">© <span id="year"></span> ghostlogic.dev · WITHERING — рабочее название мира.</p>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="fx.js"></script>
 </body>
 </html>
