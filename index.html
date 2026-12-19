@@ -1,57 +1,38 @@
-<!DOCTYPE html>
+﻿<!doctype html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ghostlogic</title>
-    <link rel="icon" href="favicon.png" type="image/png">
-    <link rel="stylesheet" href="style.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Cinzel:wght@500;700&display=swap" rel="stylesheet">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GHOSTLOGIC — ЯДРО РАДА</title>
+<link rel="icon" href="favicon.png">
+<style>
+  html,body{margin:0;padding:0;background:#020408;color:#dceaf8;font-family:"Bahnschrift","Segoe UI",sans-serif;height:100%;overflow:hidden;}
+  .bg{position:fixed;inset:0;background:radial-gradient(circle at 50% 42%,rgba(28,58,102,.28) 0%,rgba(4,9,18,.92) 58%,#010204 100%);z-index:0;}
+  .grid{position:fixed;inset:0;background-image:linear-gradient(rgba(130,185,245,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(130,185,245,.04) 1px,transparent 1px);background-size:48px 48px;z-index:1;pointer-events:none;}
+  .wrap{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;}
+  .tag{font-size:11px;font-weight:700;letter-spacing:5px;color:#ffe09e;text-shadow:0 0 14px rgba(255,190,85,.7);margin-bottom:14px;}
+  h1{margin:0 0 14px;font-size:44px;font-weight:700;letter-spacing:9px;background:linear-gradient(180deg,#ffffff 0%,#cce6ff 60%,#7ab8ff 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 18px rgba(135,195,255,.65));}
+  p{max-width:560px;font-size:15px;letter-spacing:1.6px;line-height:1.65;color:#9bb6d4;margin:0 0 34px;}
+  .actions{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;}
+  .btn{text-decoration:none;background:linear-gradient(180deg,rgba(45,105,185,.35) 0%,rgba(16,42,84,.55) 100%);border:1px solid rgba(175,220,255,.65);clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);color:#f2f8ff;font-size:13px;font-weight:700;letter-spacing:4px;padding:14px 36px;text-shadow:0 2px 0 #071324,0 0 14px rgba(165,220,255,.8);transition:all .25s;}
+  .btn:hover{border-color:#fff;background:linear-gradient(180deg,rgba(75,145,235,.55) 0%,rgba(26,65,125,.72) 100%);box-shadow:0 0 28px rgba(120,185,255,.45);}
+  .btn.sec{background:rgba(10,18,32,.7);border-color:rgba(140,185,235,.3);color:#9bb6d4;text-shadow:none;}
+  @media(max-width:600px){h1{font-size:28px;letter-spacing:5px;}p{font-size:13px;}.btn{width:100%;padding:13px 20px;}}
+</style>
 </head>
 <body>
-
-    <!-- СЛОЙ 0: фон (через CSS на body) -->
-
-    <!-- СЛОЙ 1: дым -->
-    <div class="smoke-container" aria-hidden="true">
-
-        <!-- Зона: машина (правый низ, плотный, плывёт влево) -->
-        <div class="smoke-zone zone-car">
-            <div class="smoke-point" style="--x: 72%; --y: 75%; --delay: 0s;   --dur: 18s; --color: 180, 210, 240;"></div>
-            <div class="smoke-point" style="--x: 78%; --y: 78%; --delay: 4s;   --dur: 22s; --color: 180, 210, 240;"></div>
-            <div class="smoke-point" style="--x: 68%; --y: 80%; --delay: 9s;   --dur: 20s; --color: 180, 210, 240;"></div>
-            <div class="smoke-point" style="--x: 82%; --y: 72%; --delay: 13s;  --dur: 24s; --color: 200, 220, 245;"></div>
-        </div>
-
-        <!-- Зона: человек с фонарём (левый низ, поднимается вверх) -->
-        <div class="smoke-zone zone-man">
-            <div class="smoke-point" style="--x: 22%; --y: 78%; --delay: 2s;   --dur: 16s; --color: 200, 215, 235;"></div>
-            <div class="smoke-point" style="--x: 18%; --y: 82%; --delay: 7s;   --dur: 20s; --color: 200, 215, 235;"></div>
-            <div class="smoke-point" style="--x: 25%; --y: 75%; --delay: 11s;  --dur: 18s; --color: 220, 225, 240;"></div>
-        </div>
-
-        <!-- Зона: луна (верх, лёгкая, плывёт вправо) -->
-        <div class="smoke-zone zone-moon">
-            <div class="smoke-point" style="--x: 30%; --y: 18%; --delay: 0s;   --dur: 28s; --color: 180, 200, 230;"></div>
-            <div class="smoke-point" style="--x: 35%; --y: 22%; --delay: 10s;  --dur: 32s; --color: 180, 200, 230;"></div>
-        </div>
-
-        <!-- Зона: общий низ (стелющийся базовый туман) -->
-        <div class="smoke-zone zone-base">
-            <div class="smoke-point" style="--x: 10%; --y: 90%; --delay: 0s;   --dur: 25s; --color: 150, 180, 215;"></div>
-            <div class="smoke-point" style="--x: 30%; --y: 92%; --delay: 5s;   --dur: 28s; --color: 150, 180, 215;"></div>
-            <div class="smoke-point" style="--x: 50%; --y: 88%; --delay: 12s;  --dur: 26s; --color: 150, 180, 215;"></div>
-            <div class="smoke-point" style="--x: 70%; --y: 91%; --delay: 18s;  --dur: 30s; --color: 150, 180, 215;"></div>
-            <div class="smoke-point" style="--x: 90%; --y: 89%; --delay: 8s;   --dur: 27s; --color: 150, 180, 215;"></div>
-        </div>
-
-    </div>
-
-    <!-- СЛОЙ 2: UI -->
-    <a href="#" class="auth-button">Авторизоваться</a>
-
-    <script src="fx.js"></script>
+<div class="bg"></div><div class="grid"></div>
+<div class="wrap">
+  <div class="tag">GHOSTLOGIC // АВТОНОМНЫЙ КОНТУР</div>
+  <h1>GHOSTLOGIC</h1>
+  <p>Распределённая вычислительная среда и голографический терминал локального интеллекта РАДА.</p>
+  <div class="actions">
+    <a class="btn" id="enter-rada" href="rada/">ВОЙТИ В ЭФИР РАДЫ</a>
+  </div>
+</div>
+<script>
+  // Пробрасываем параметр ?host=... дальше в /rada/, если открыто по ссылке с туннелем
+  if (location.search) document.getElementById('enter-rada').href = 'rada/' + location.search;
+</script>
 </body>
 </html>
