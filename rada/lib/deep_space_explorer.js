@@ -193,6 +193,12 @@
   var lastChunkKey = '', prevT = performance.now();
   function loop(){
     var now = performance.now(), dt = Math.min(0.05, (now - prevT) * 0.001); prevT = now;
+    if (!coreVisible) {
+      for (var ci = 0; ci < radaCoreNodes.length; ci++) radaCoreNodes[ci].visible = false;
+      if (window.camera && window.camera.children) {
+        for (var ki = 0; ki < window.camera.children.length; ki++) window.camera.children[ki].visible = false;
+      }
+    }
     if (!window._isWarping && window.camera) {
       var bz = (typeof getCamZ === 'function') ? getCamZ() : ((typeof CAMZ !== 'undefined') ? CAMZ : 3.83);
       var dHome = Math.hypot(camTarget.x, camTarget.y, camTarget.z - bz);
