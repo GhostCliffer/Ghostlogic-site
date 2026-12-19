@@ -22,6 +22,8 @@
     coreVis = v; hb.textContent = v ? 'СКРЫТЬ ЯДРО' : 'ПОКАЗАТЬ ЯДРО';
     for(var i=0;i<sCore.length;i++) sCore[i].visible = v;
     for(var j=0;j<sCam.length;j++) sCam[j].visible = v;
+    var ez = document.getElementById('top-ether-zone');
+    if (ez) ez.style.display = coreVis ? 'flex' : 'none';
   }
   hb.onclick = function(e){ if(e) e.stopPropagation(); setVis(!coreVis); };
   window.addEventListener('dblclick', function(e){ if(e.target.tagName==='CANVAS'&&!window._isWarping){ camT.set(0,0,bz); if(!coreVis) setVis(true); } });
