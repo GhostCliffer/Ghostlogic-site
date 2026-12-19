@@ -31,6 +31,18 @@
   document.body.appendChild(scanHud);
 
   var coreVisible = true;
+  window.window.radaCoreNodes = window.window.radaCoreNodes || [];
+  if (window.window.radaCoreNodes.length === 0 && window.scene) {
+    window.scene.children.forEach(function(ch){
+      if (ch === spaceGroup || ch === window.camera) return;
+      if (ch.userData && (ch.userData.isStarWind || ch.userData.isCosmos || ch.userData.isDeepSpace)) return;
+      if (ch.type === 'Points') {
+        var c = (ch.geometry && ch.geometry.attributes && ch.geometry.attributes.position) ? ch.geometry.attributes.position.count : 0;
+        if (c >= 7000 || c === 1600) return;
+      }
+      window.window.radaCoreNodes.push(ch);
+    });
+  }
   function setCoreVisibility(vis){
     coreVisible = vis;
     homeBtn.textContent = coreVisible ? 'СКРЫТЬ ЯДРО' : 'ПОКАЗАТЬ ЯДРО';
@@ -194,7 +206,7 @@
   function loop(){
     var now = performance.now(), dt = Math.min(0.05, (now - prevT) * 0.001); prevT = now;
     if (!coreVisible) {
-      for (var ci = 0; ci < radaCoreNodes.length; ci++) radaCoreNodes[ci].visible = false;
+      for (var ci = 0; ci < window.radaCoreNodes.length; ci++) window.radaCoreNodes[ci].visible = false;
       if (window.camera && window.camera.children) {
         for (var ki = 0; ki < window.camera.children.length; ki++) window.camera.children[ki].visible = false;
       }
