@@ -50,7 +50,7 @@
   });
   window.addEventListener('mousemove', function(e){
     if (!isDragging || window._isWarping) return;
-    var panScale = 0.011 * Math.max(0.8, Math.min(12.0, Math.abs(camCurrent.z) * 0.25 + 0.8));
+    var panScale = 0.0028 * Math.max(0.6, Math.min(4.5, Math.abs(camCurrent.z) * 0.12 + 0.6));
     camTarget.x -= (e.clientX - lastMX) * panScale;
     camTarget.y += (e.clientY - lastMY) * panScale;
     lastMX = e.clientX; lastMY = e.clientY;
@@ -179,8 +179,8 @@
     if (!window._isWarping && window.camera) {
       var bz = (typeof getCamZ === 'function') ? getCamZ() : ((typeof CAMZ !== 'undefined') ? CAMZ : 3.83);
       var dHome = Math.hypot(camTarget.x, camTarget.y, camTarget.z - bz);
-      camCurrent.lerp(camTarget, Math.min(1, dt * 6.5));
-      window.camera.position.copy(camCurrent);
+      camCurrent.lerp(camTarget, Math.min(1, dt * 5.5));
+      spaceGroup.position.set(-camCurrent.x, -camCurrent.y, -(camCurrent.z - bz));
       if (dHome > 0.45) {
         navHud.style.display = 'inline-flex';
         sectorLbl.textContent = 'СЕКТОР [' + Math.round(camCurrent.x/10) + ':' + Math.round(camCurrent.y/10) + ':' + Math.round(camCurrent.z/10) + ']';
