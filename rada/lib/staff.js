@@ -12,8 +12,19 @@
   var pTex = new THREE.CanvasTexture(c); pTex.needsUpdate = true;
 
   var rodGroup = new THREE.Group();
-  rodGroup.position.set(0, -1.36, -3.55);
   window.camera.add(rodGroup); if (!rodGroup.parent) window.scene.add(rodGroup);
+  function fitRodToScreen(){
+    var asp = (window.innerWidth || 360) / Math.max(1, window.innerHeight || 800);
+    var fovRad = (window.camera.fov || 50) * Math.PI / 180;
+    var visH = 2.0 * 3.55 * Math.tan(fovRad * 0.5);
+    var visW = visH * asp;
+    var s = Math.min(1.0, (visW * 0.38) / 2.15);
+    rodGroup.scale.set(s, s, s);
+    rodGroup.position.set(0, -visH * 0.415, -3.55);
+  }
+  fitRodToScreen();
+  window.addEventListener('resize', fitRodToScreen);
+  setTimeout(fitRodToScreen, 250);
 
   var halfLen = 2.15;
 
@@ -287,6 +298,7 @@
   animRod();
 
 })();
+
 
 
 
