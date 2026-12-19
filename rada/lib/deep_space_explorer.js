@@ -16,7 +16,7 @@
   nh.appendChild(sl); nh.appendChild(hb); if (tl) tl.appendChild(nh);
   function setVis(v){
     if (!v && sCore.length===0 && window.scene){
-      window.scene.children.forEach(function(ch){ if(ch!==sg && ch!==window.camera && !(ch.type==='Points'&&ch.geometry.attributes.position.count>=7000)) sCore.push(ch); });
+      window.scene.children.forEach(function(ch){ if(ch!==sg && ch!==window.camera && !(ch.type==='Points'&&ch.geometry.attributes.position.count>9000)) sCore.push(ch); });
       if (window.camera) window.camera.children.forEach(function(k){ sCam.push(k); });
     }
     coreVis = v; hb.textContent = v ? 'СКРЫТЬ ЯДРО' : 'ПОКАЗАТЬ ЯДРО';
