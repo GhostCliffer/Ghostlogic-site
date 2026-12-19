@@ -70,6 +70,12 @@
   #lore-text{font-size:15px;font-weight:400;letter-spacing:1.4px;line-height:1.58;color:#dcebf9;text-shadow:0 2px 6px #000,0 0 14px rgba(0,0,0,0.95);margin-bottom:16px;}
   #lore-back{background:linear-gradient(180deg,rgba(18,32,56,.82) 0%,rgba(6,12,24,.92) 100%);border:1px solid rgba(155,205,255,.42);clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);color:#d8ecff;font-family:"Bahnschrift","Segoe UI",sans-serif;font-size:11.5px;font-weight:700;letter-spacing:3.6px;text-transform:uppercase;padding:8px 24px;cursor:pointer;text-shadow:0 2px 0 #060d18,0 0 12px rgba(145,205,255,.65);transition:all .22s ease;}
   #lore-back:hover{border-color:#bfe0ff;color:#fff;background:linear-gradient(180deg,rgba(65,130,210,.45) 0%,rgba(22,55,105,.62) 100%);}
+  @media (max-width: 900px) and (orientation: portrait) {
+    #bottom { left: 50% !important; transform: translateX(-50%) !important; width: 92vw !important; min-width: 0 !important; max-width: 92vw !important; bottom: 3.5vh !important; }
+    #energy-line { width: 100% !important; height: 64px !important; }
+    #top-ether-zone { width: 92vw !important; min-width: 0 !important; max-width: 92vw !important; top: 82px !important; }
+    #inwrap { width: 92% !important; max-width: none !important; }
+  }
 </style>
 <style>
   html,body{margin:0;padding:0;background:#000;overflow:hidden;height:100%;}
@@ -137,6 +143,12 @@
   #lore-text{font-size:15px;font-weight:400;letter-spacing:1.4px;line-height:1.58;color:#dcebf9;text-shadow:0 2px 6px #000,0 0 14px rgba(0,0,0,0.95);margin-bottom:16px;}
   #lore-back{background:linear-gradient(180deg,rgba(18,32,56,.82) 0%,rgba(6,12,24,.92) 100%);border:1px solid rgba(155,205,255,.42);clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);color:#d8ecff;font-family:"Bahnschrift","Segoe UI",sans-serif;font-size:11.5px;font-weight:700;letter-spacing:3.6px;text-transform:uppercase;padding:8px 24px;cursor:pointer;text-shadow:0 2px 0 #060d18,0 0 12px rgba(145,205,255,.65);transition:all .22s ease;}
   #lore-back:hover{border-color:#bfe0ff;color:#fff;background:linear-gradient(180deg,rgba(65,130,210,.45) 0%,rgba(22,55,105,.62) 100%);}
+  @media (max-width: 900px) and (orientation: portrait) {
+    #bottom { left: 50% !important; transform: translateX(-50%) !important; width: 92vw !important; min-width: 0 !important; max-width: 92vw !important; bottom: 3.5vh !important; }
+    #energy-line { width: 100% !important; height: 64px !important; }
+    #top-ether-zone { width: 92vw !important; min-width: 0 !important; max-width: 92vw !important; top: 82px !important; }
+    #inwrap { width: 92% !important; max-width: none !important; }
+  }
 </style>
 </head>
 <body>
@@ -172,14 +184,14 @@
 'use strict';
 var errBox = document.getElementById('err');
 window.addEventListener('error', function(e){ errBox.style.display='block'; errBox.textContent = 'Ошибка: ' + e.message; });
-var R = 1, VIEW = 0.56, FOV = 50, TAN = Math.tan(FOV*Math.PI/360), CAMZ = R / (VIEW * TAN);
+var R = 1, VIEW = 0.56, FOV = 50, TAN = Math.tan(FOV*Math.PI/360); function getCamZ(){ var w = window.innerWidth || document.documentElement.clientWidth || 360; var h = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 800); var asp = w / h; var baseZ = R / (VIEW * TAN); return asp < 1.0 ? (baseZ * Math.min(3.1, 1.45 / asp)) : baseZ; } var CAMZ = getCamZ();
 var renderer = window.renderer = new THREE.WebGLRenderer({antialias:false});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 1.5));
 renderer.setSize(innerWidth, innerHeight);
 renderer.setClearColor(0x000000, 1);
 document.getElementById('scene').appendChild(renderer.domElement);
 var scene = window.scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, innerWidth/innerHeight, 0.1, 100);
-camera.position.set(0, 0, CAMZ);
+camera.position.set(0, 0, CAMZ); setInterval(function(){ if (!window._isWarping){ var nz = getCamZ(); if (Math.abs(camera.position.z - nz) > 0.05){ CAMZ = nz; camera.position.z = nz; camera.aspect = innerWidth/Math.max(1,innerHeight); camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); } } }, 300);
 window.addEventListener('resize', function(){ camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 function radialTex(stops, size){
   var c = document.createElement('canvas'); c.width = c.height = size;
@@ -324,7 +336,22 @@ function connectWS(){
   ws.onclose = function(){ if (phase==='calm') setStatus('', 'ядро не в сети'); setTimeout(connectWS, 2500); };
   ws.onerror = function(){ try{ ws.close(); }catch(e){} };
 }
-connectWS();
+setTimeout(function(){ window.dispatchEvent(new Event('resize')); }, 200);
+setTimeout(function(){ window.dispatchEvent(new Event('resize')); }, 700);
+async function scanP2PAndConnect(){
+  try {
+    if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.RadaP2P) {
+      setStatus('busy', 'поиск p2p узлов...');
+      var res = await window.Capacitor.Plugins.RadaP2P.discover();
+      if (res && res.found && res.host) {
+        try { localStorage.setItem('rada_host', res.host); } catch(e){}
+        if (hostInp) hostInp.value = res.host;
+      }
+    }
+  } catch(e){}
+  connectWS();
+}
+scanP2PAndConnect();
 
 function startCycle(qText, isTest){
   if (cycle) return;
@@ -436,8 +463,16 @@ window.camera = camera; scene.add(camera); tick();
   #lore-text{font-size:15px;font-weight:400;letter-spacing:1.4px;line-height:1.58;color:#dcebf9;text-shadow:0 2px 6px #000,0 0 14px rgba(0,0,0,0.95);margin-bottom:16px;}
   #lore-back{background:linear-gradient(180deg,rgba(18,32,56,.82) 0%,rgba(6,12,24,.92) 100%);border:1px solid rgba(155,205,255,.42);clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);color:#d8ecff;font-family:"Bahnschrift","Segoe UI",sans-serif;font-size:11.5px;font-weight:700;letter-spacing:3.6px;text-transform:uppercase;padding:8px 24px;cursor:pointer;text-shadow:0 2px 0 #060d18,0 0 12px rgba(145,205,255,.65);transition:all .22s ease;}
   #lore-back:hover{border-color:#bfe0ff;color:#fff;background:linear-gradient(180deg,rgba(65,130,210,.45) 0%,rgba(22,55,105,.62) 100%);}
+  @media (max-width: 900px) and (orientation: portrait) {
+    #bottom { left: 50% !important; transform: translateX(-50%) !important; width: 92vw !important; min-width: 0 !important; max-width: 92vw !important; bottom: 3.5vh !important; }
+    #energy-line { width: 100% !important; height: 64px !important; }
+    #top-ether-zone { width: 92vw !important; min-width: 0 !important; max-width: 92vw !important; top: 82px !important; }
+    #inwrap { width: 92% !important; max-width: none !important; }
+  }
 </style><div id="lore-card"><div id="lore-tag"></div><div id="lore-title"></div><div id="lore-text"></div><button id="lore-back">← ВЕРНУТЬСЯ К ЯДРУ</button></div><script src="lib/cosmos.js"></script><script>setTimeout(function(){if(document.getElementById("name").style.display!=="flex")document.getElementById("chat").focus();},150);window.addEventListener("focus",function(){if(document.getElementById("name").style.display!=="flex")document.getElementById("chat").focus();});window.addEventListener("keydown",function(e){if(e.ctrlKey||e.altKey||e.metaKey||document.getElementById("name").style.display==="flex")return;var c=document.getElementById("chat");if(document.activeElement!==c&&(e.key.length===1||e.key==="Backspace"))c.focus();},true);</script><script src="lib/staff.js"></script></body>
 </html>
+
+
 
 
 
