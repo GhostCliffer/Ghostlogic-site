@@ -13,10 +13,10 @@
 
   var topLeft = document.getElementById('top-left');
   var navHud = document.createElement('div');
-  navHud.style.cssText = 'display:none;align-items:center;gap:8px;margin-left:10px;padding:4px 10px;border:1px solid rgba(255,212,121,0.4);background:rgba(10,16,28,0.85);font-size:10px;letter-spacing:1.5px;color:#ffe4a8;';
+  navHud.style.cssText = 'display:inline-flex;align-items:center;gap:8px;margin-left:10px;padding:4px 10px;border:1px solid rgba(255,212,121,0.4);background:rgba(10,16,28,0.85);font-size:10px;letter-spacing:1.5px;color:#ffe4a8;';
   var sectorLbl = document.createElement('span');
   var homeBtn = document.createElement('button');
-  homeBtn.textContent = 'К ЯДРУ';
+  homeBtn.textContent = 'СКРЫТЬ ЯДРО';
   homeBtn.style.cssText = 'background:rgba(255,212,121,0.2);border:1px solid rgba(255,212,121,0.55);color:#fff;font-family:inherit;font-size:9px;padding:2px 7px;cursor:pointer;';
   navHud.appendChild(sectorLbl); navHud.appendChild(homeBtn);
   if (topLeft) topLeft.appendChild(navHud);
@@ -30,11 +30,28 @@
   scanHud.appendChild(scanTitle); scanHud.appendChild(scanSub);
   document.body.appendChild(scanHud);
 
+  var coreVisible = true;
+  function setCoreVisibility(vis){
+    coreVisible = vis;
+    homeBtn.textContent = coreVisible ? 'СКРЫТЬ ЯДРО' : 'ПОКАЗАТЬ ЯДРО';
+    homeBtn.style.background = coreVisible ? 'rgba(255,212,121,0.18)' : 'rgba(110,243,255,0.28)';
+    homeBtn.style.borderColor = coreVisible ? 'rgba(255,212,121,0.55)' : 'rgba(110,243,255,0.75)';
+    if (!window.scene) return;
+    window.scene.children.forEach(function(ch){
+      // Скрываем/показываем только сферу ядра и 3 орбиты, не трогая глубокий космос, камеру и жезл
+      if (ch !== spaceGroup && ch.type !== 'Camera' && ch.type !== 'PerspectiveCamera') {
+        if (ch.type === 'Points' || ch.type === 'Line' || ch.type === 'LineLoop' || ch.type === 'Group') {
+          if (ch.position.length() < 0.2) ch.visible = coreVisible;
+        }
+      }
+    });
+  }
   function returnHome(){
     var bz = (typeof getCamZ === 'function') ? getCamZ() : ((typeof CAMZ !== 'undefined') ? CAMZ : 3.83);
     camTarget.set(0, 0, bz);
+    if (!coreVisible) setCoreVisibility(true);
   }
-  homeBtn.onclick = returnHome;
+  homeBtn.onclick = function(){ setCoreVisibility(!coreVisible); };
 
   window.addEventListener('wheel', function(e){
     if (window._isWarping) return;
@@ -50,7 +67,7 @@
   });
   window.addEventListener('mousemove', function(e){
     if (!isDragging || window._isWarping) return;
-    var panScale = 0.0028 * Math.max(0.6, Math.min(4.5, Math.abs(camCurrent.z) * 0.12 + 0.6));
+    var panScale = 0.0062 * Math.max(0.75, Math.min(6.0, Math.abs(camCurrent.z) * 0.18 + 0.75));
     camTarget.x -= (e.clientX - lastMX) * panScale;
     camTarget.y += (e.clientY - lastMY) * panScale;
     lastMX = e.clientX; lastMY = e.clientY;
@@ -184,7 +201,7 @@
       if (dHome > 0.45) {
         navHud.style.display = 'inline-flex';
         sectorLbl.textContent = 'СЕКТОР [' + Math.round(camCurrent.x/10) + ':' + Math.round(camCurrent.y/10) + ':' + Math.round(camCurrent.z/10) + ']';
-      } else navHud.style.display = 'none';
+      } else navHud.style.display = 'inline-flex'; sectorLbl.textContent = 'СЕКТОР [0:0:0]';
     }
 
     var cx0 = Math.round(camCurrent.x / CHUNK), cy0 = Math.round(camCurrent.y / CHUNK), cz0 = Math.round(camCurrent.z / CHUNK);
