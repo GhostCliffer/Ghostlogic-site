@@ -503,19 +503,6 @@
       uiMain.style.opacity = '0'; uiMain.style.transition = 'opacity 0.45s';
     }
   });
-  window.addEventListener('touchstart', function(e){
-    if (flyTarget || !e.touches || !e.touches.length) return;
-    var touch = e.touches[0];
-    mouse.x = (touch.clientX / window.innerWidth) * 2 - 1;
-    mouse.y = -(touch.clientY / window.innerHeight) * 2 + 1;
-    raycaster.setFromCamera(mouse, window.camera);
-    var hits = raycaster.intersectObjects(beacons);
-    if (hits.length){
-      var hit = hits[0].object, wp = new THREE.Vector3(); hit.getWorldPosition(wp);
-      window._isWarping = true; hit.visible = false; flyTarget = { obj: hit, pos: wp, returning: false, shown: false, warp: 0 };
-      uiMain.style.opacity = '0'; uiMain.style.transition = 'opacity 0.45s';
-    }
-  }, { passive: true });
   document.getElementById('lore-back').onclick = function(){ if (!flyTarget) return; loreCard.style.display = 'none'; constGroup.visible = false; scene.traverse(function(o){ if (o.userData && o.userData._wasVis !== undefined) { o.visible = o.userData._wasVis; delete o.userData._wasVis; } }); flyTarget.returning = true; };
 
   var prevT = performance.now() * 0.001;
@@ -529,7 +516,7 @@
     }
     sg.attributes.position.needsUpdate = true;
 
-    var retDist = (flyTarget && flyTarget.returning) ? window.camera.position.distanceTo(baseCamPos) : 0.0;
+    var retDist = (flyTarget && flyTarget.returning) ? window.camera.position.distanceTo(getBaseCamPos()) : 0.0;
     var targetWarp = (flyTarget && ((!flyTarget.returning && !flyTarget.shown) || (flyTarget.returning && retDist > 4.2))) ? 1.0 : 0.0;
     if (flyTarget){
       flyTarget.warp += (targetWarp - flyTarget.warp) * (1 - Math.exp(-dt * 5.0));
@@ -567,10 +554,10 @@
       if (!flyTarget.shown && window.camera.position.distanceTo(dest) < 0.85){ flyTarget.shown = true; showConstellation(flyTarget.obj.userData); }
     } else {
       window.camera.position.lerp(baseCamPos, 1 - Math.exp(-dt * 2.4)); curLook.lerp(baseLook, 1 - Math.exp(-dt * 2.6)); window.camera.lookAt(curLook);
-      var dHome = window.camera.position.distanceTo(baseCamPos);
+      var dHome = window.camera.position.distanceTo(getBaseCamPos());
       if (dHome < 1.6 && uiMain.style.opacity !== '1') { uiMain.style.transition = 'opacity 0.65s ease'; uiMain.style.opacity = '1'; }
       if (dHome < 0.04){
-        window.camera.position.copy(baseCamPos); window.camera.lookAt(baseLook);
+        window.camera.position.copy(getBaseCamPos()); window.camera.lookAt(baseLook);
         window._isWarping = false; flyTarget.obj.visible = true; flyTarget = null;
       }
     }
