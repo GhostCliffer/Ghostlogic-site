@@ -17,7 +17,7 @@
   var sectorLbl = document.createElement('span');
   var homeBtn = document.createElement('button');
   homeBtn.textContent = 'СКРЫТЬ ЯДРО';
-  homeBtn.style.cssText = 'background:rgba(255,212,121,0.2);border:1px solid rgba(255,212,121,0.55);color:#fff;font-family:inherit;font-size:9px;padding:2px 7px;cursor:pointer;';
+  homeBtn.style.cssText = 'pointer-events:auto;position:relative;z-index:20;background:rgba(255,212,121,0.2);border:1px solid rgba(255,212,121,0.55);color:#fff;font-family:inherit;font-size:9px;padding:2px 7px;cursor:pointer;';
   navHud.appendChild(sectorLbl); navHud.appendChild(homeBtn);
   if (topLeft) topLeft.appendChild(navHud);
 
@@ -67,7 +67,7 @@
   });
   window.addEventListener('mousemove', function(e){
     if (!isDragging || window._isWarping) return;
-    var panScale = 0.0062 * Math.max(0.75, Math.min(6.0, Math.abs(camCurrent.z) * 0.18 + 0.75));
+    var panScale = 0.0085 * Math.max(0.85, Math.min(7.5, Math.abs(camCurrent.z) * 0.22 + 0.85));
     camTarget.x -= (e.clientX - lastMX) * panScale;
     camTarget.y += (e.clientY - lastMY) * panScale;
     lastMX = e.clientX; lastMY = e.clientY;
