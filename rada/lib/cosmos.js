@@ -516,7 +516,7 @@
     }
     sg.attributes.position.needsUpdate = true;
 
-    var retDist = (flyTarget && flyTarget.returning) ? window.camera.position.distanceTo(getBaseCamPos()) : 0.0;
+    var retDist = (flyTarget && flyTarget.returning) ? window.camera.position.distanceTo((window.getBaseCamPos ? window.getBaseCamPos() : new THREE.Vector3(0, 0, typeof CAMZ !== 'undefined' ? CAMZ : 3.83))) : 0.0;
     var targetWarp = (flyTarget && ((!flyTarget.returning && !flyTarget.shown) || (flyTarget.returning && retDist > 4.2))) ? 1.0 : 0.0;
     if (flyTarget){
       flyTarget.warp += (targetWarp - flyTarget.warp) * (1 - Math.exp(-dt * 5.0));
@@ -554,16 +554,17 @@
       if (!flyTarget.shown && window.camera.position.distanceTo(dest) < 0.85){ flyTarget.shown = true; showConstellation(flyTarget.obj.userData); }
     } else {
       window.camera.position.lerp(baseCamPos, 1 - Math.exp(-dt * 2.4)); curLook.lerp(baseLook, 1 - Math.exp(-dt * 2.6)); window.camera.lookAt(curLook);
-      var dHome = window.camera.position.distanceTo(getBaseCamPos());
+      var dHome = window.camera.position.distanceTo((window.getBaseCamPos ? window.getBaseCamPos() : new THREE.Vector3(0, 0, typeof CAMZ !== 'undefined' ? CAMZ : 3.83)));
       if (dHome < 1.6 && uiMain.style.opacity !== '1') { uiMain.style.transition = 'opacity 0.65s ease'; uiMain.style.opacity = '1'; }
       if (dHome < 0.04){
-        window.camera.position.copy(getBaseCamPos()); window.camera.lookAt(baseLook);
+        window.camera.position.copy((window.getBaseCamPos ? window.getBaseCamPos() : new THREE.Vector3(0, 0, typeof CAMZ !== 'undefined' ? CAMZ : 3.83))); window.camera.lookAt(baseLook);
         window._isWarping = false; flyTarget.obj.visible = true; flyTarget = null;
       }
     }
   }
   animSpace();
 })();
+
 
 
 
