@@ -139,7 +139,7 @@
     depthWrite: false
   });
 
-  var windMesh = new THREE.Points(windGeo, windMat);
+  var windMesh = new THREE.Points(windGeo, windMat); windMesh.userData.isStarWind = true;
   if (window.scene) window.scene.add(windMesh);
 
   // Постоянный зум: 1.0 = стандарт, >1.0 = приближение (до 2.6x), <1.0 = отдаление (до 0.72x)
