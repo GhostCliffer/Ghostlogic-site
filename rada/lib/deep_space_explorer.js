@@ -78,4 +78,25 @@
     requestAnimationFrame(tickDS);
   }
   requestAnimationFrame(tickDS);
+
+  // Автозатухание текста на экране через 15 секунд после завершения ответа (история остаётся в ЧАТ)
+  var etherOutEl = document.getElementById('ether-out');
+  var echoEl = document.getElementById('echo');
+  var lastEtherText = '', etherTimer = null;
+  setInterval(function(){
+    if (!etherOutEl) return;
+    var cur = (etherOutEl.textContent || '').trim();
+    if (cur && cur !== lastEtherText) {
+      lastEtherText = cur;
+      etherOutEl.style.transition = 'opacity 1.2s ease';
+      etherOutEl.style.opacity = '1';
+      if (echoEl) { echoEl.style.transition = 'opacity 1.2s ease'; echoEl.style.opacity = '1'; }
+      clearTimeout(etherTimer);
+      etherTimer = setTimeout(function(){
+        etherOutEl.style.opacity = '0';
+        if (echoEl) echoEl.style.opacity = '0';
+        setTimeout(function(){ etherOutEl.textContent = ''; if (echoEl) echoEl.textContent = ''; lastEtherText = ''; }, 1250);
+      }, 15000);
+    }
+  }, 500);
 })();
