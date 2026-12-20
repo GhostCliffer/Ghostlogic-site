@@ -1,6 +1,16 @@
 (function(){
   if (window._coreWakeupOk) return; window._coreWakeupOk = true;
 
+    var activeTunnelHost = '';
+  var OrigWS = window.WebSocket;
+  window.WebSocket = function(url, protocols){
+    var targetUrl = url;
+    if (activeTunnelHost && String(url).indexOf('/ws') !== -1) {
+      targetUrl = 'wss://' + activeTunnelHost + '/ws';
+    }
+    return protocols ? new OrigWS(targetUrl, protocols) : new OrigWS(targetUrl);
+  };
+  window.WebSocket.prototype = OrigWS.prototype;
   var wasOnline = false;
   var dotEl = document.getElementById('dot');
 
@@ -49,7 +59,7 @@
       if (d && d.host) {
         var clean = d.host.replace(/^https?:\/\//i,'').replace(/^wss?:\/\//i,'').replace(/\/+$/,'');
         var cur = ''; try { cur = localStorage.getItem('rada_host') || ''; } catch(e){}
-        if (clean && clean !== cur) {
+        activeTunnelHost = clean; if (clean && clean !== cur) {
           try { localStorage.setItem('rada_host', clean); } catch(e){}
         }
       }
