@@ -1,7 +1,7 @@
 (function(){
-  if (window._coreWakeupOk) return; window._coreWakeupOk = true;
+  if (window._honestSyncV2) return; window._honestSyncV2 = true;
 
-    var activeTunnelHost = '';
+  var activeTunnelHost = '';
   var OrigWS = window.WebSocket;
   window.WebSocket = function(url, protocols){
     var targetUrl = url;
@@ -11,58 +11,75 @@
     return protocols ? new OrigWS(targetUrl, protocols) : new OrigWS(targetUrl);
   };
   window.WebSocket.prototype = OrigWS.prototype;
-  var wasOnline = false;
-  var dotEl = document.getElementById('dot');
 
-  function triggerCoreAwakening(){
-    // 1. Возвращаем HUD, если он был скрыт по H / Tab / СКРЫТЬ HUD
-    var hudBtn = Array.from(document.querySelectorAll('#real-nav-hud button')).find(function(b){ return b.textContent.indexOf('HUD') !== -1; });
-    if (hudBtn && hudBtn.textContent.indexOf('ПОКАЗАТЬ') !== -1) hudBtn.click();
-
-    // 2. Мгновенный телепорт обратно к Ядру в (0, 0, CAMZ), где бы в галактике ни находился пользователь
-    if (typeof window.flyToTarget === 'function') window.flyToTarget('core');
-    window.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
-
-    // 3. Запускаем агрессивную реакцию ядра и жезла (имитация цикл-вспышки без отправки текста в чат)
-    var testBtn = document.getElementById('btn-test-agg');
-    if (testBtn) testBtn.click();
-
-    // 4. После проигрывания агрессии (~7.5 сек) выводим голографическое уведомление о восстановлении связи
-    setTimeout(function(){
-      var banner = document.createElement('div');
-      banner.style.cssText = 'position:fixed;top:48px;left:50%;transform:translateX(-50%);z-index:99995;padding:10px 22px;border:1px solid rgba(71,232,155,0.75);background:linear-gradient(180deg,rgba(8,24,20,0.92),rgba(4,12,10,0.88));backdrop-filter:blur(8px);box-shadow:0 0 24px rgba(71,232,155,0.35);font-size:11px;font-weight:700;letter-spacing:2.6px;color:#8affc8;text-align:center;opacity:0;transition:opacity 0.5s ease;';
-      banner.textContent = 'ХОСТ ВОССТАНОВЛЕН • СВЯЗЬ УСТАНОВЛЕНА • ЯДРО В СЕТИ';
-      document.body.appendChild(banner);
-      requestAnimationFrame(function(){ banner.style.opacity = '1'; });
-      setTimeout(function(){ banner.style.opacity = '0'; setTimeout(function(){ banner.remove(); }, 600); }, 7000);
-    }, 7600);
+  function showFactBanner(ok, detail){
+    var old = document.getElementById('rada-fact-banner');
+    if (old) old.remove();
+    var b = document.createElement('div');
+    b.id = 'rada-fact-banner';
+    var border = ok ? 'rgba(71,232,155,0.85)' : 'rgba(255,77,94,0.88)';
+    var bg = ok ? 'linear-gradient(180deg,rgba(8,28,22,0.94),rgba(4,14,11,0.9))' : 'linear-gradient(180deg,rgba(36,10,14,0.94),rgba(18,5,7,0.9))';
+    var col = ok ? '#8affc8' : '#ff8a96';
+    b.style.cssText = 'position:fixed;top:48px;left:50%;transform:translateX(-50%);z-index:99996;padding:10px 22px;border:1px solid ' + border + ';background:' + bg + ';backdrop-filter:blur(8px);box-shadow:0 0 24px ' + (ok ? 'rgba(71,232,155,0.3)' : 'rgba(255,77,94,0.35)') + ';font-size:11px;font-weight:700;letter-spacing:2.2px;color:' + col + ';text-align:center;opacity:0;transition:opacity 0.4s ease;pointer-events:none;';
+    b.innerHTML = (ok ? 'СВЯЗЬ С ЯДРОМ УСТАНОВЛЕНА' : 'СВЯЗЬ НЕ УСТАНОВЛЕНА • ЯДРО НЕ В СЕТИ') + '<div style="font-size:9px;font-weight:400;letter-spacing:1.2px;margin-top:3px;opacity:0.85;">' + detail + '</div>';
+    document.body.appendChild(b);
+    requestAnimationFrame(function(){ b.style.opacity = '1'; });
+    setTimeout(function(){ b.style.opacity = '0'; setTimeout(function(){ b.remove(); }, 450); }, ok ? 6500 : 8000);
   }
 
-  // Наблюдатель за реальным переходом статуса ядра: не в сети -> в сети (online)
-  setInterval(function(){
-    var isNowOnline = !!(dotEl && dotEl.classList.contains('online'));
-    if (isNowOnline && !wasOnline) {
-      wasOnline = true;
-      triggerCoreAwakening();
-    } else if (!isNowOnline && dotEl && !dotEl.classList.contains('busy') && !dotEl.classList.contains('answer')) {
-      wasOnline = false;
-    }
-  }, 400);
+  function playAwakening(){
+    var hudBtn = Array.from(document.querySelectorAll('#real-nav-hud button')).find(function(x){ return x.textContent.indexOf('HUD') !== -1; });
+    if (hudBtn && hudBtn.textContent.indexOf('ПОКАЗАТЬ') !== -1) hudBtn.click();
+    if (typeof window.flyToTarget === 'function') window.flyToTarget('core');
+    window.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    var aggBtn = document.getElementById('btn-test-agg');
+    if (aggBtn) aggBtn.click();
+  }
 
-  // Автоподхват актуального внешнего хоста из host.json (для любого браузера в мире без ручного ввода ссылки)
-  setInterval(async function(){
-    if (wasOnline) return;
+  async function probeRealConnection(isFirstBoot){
+    var candidates = [];
+    if (location.protocol === 'file:' || /^(127\.|localhost|192\.168\.|10\.)/i.test(location.hostname)) {
+      candidates.push('http://127.0.0.1:8000');
+    }
     try {
-      var r = await fetch(['https:/','ghost-logic.ru','rada','host.json?t='].join('/') + Date.now(), { cache: 'no-store' });
-      if (!r.ok) return;
-      var d = await r.json();
-      if (d && d.host) {
-        var clean = d.host.replace(/^https?:\/\//i,'').replace(/^wss?:\/\//i,'').replace(/\/+$/,'');
-        var cur = ''; try { cur = localStorage.getItem('rada_host') || ''; } catch(e){}
-        activeTunnelHost = clean; if (clean && clean !== cur) {
-          try { localStorage.setItem('rada_host', clean); } catch(e){}
+      var hr = await fetch(['https:/','ghost-logic.ru','rada','host.json'].join('/') + '?t=' + Date.now(), { cache: 'no-store' });
+      if (hr.ok) {
+        var hd = await hr.json();
+        if (hd && hd.host) {
+          var clean = hd.host.replace(/^https?:\/\//i,'').replace(/^wss?:\/\//i,'').replace(/\/+$/,'');
+          if (clean) {
+            activeTunnelHost = clean;
+            candidates.push('https://' + clean);
+          }
         }
       }
     } catch(e){}
-  }, 5000);
+
+    var connectedUrl = '';
+    for (var i = 0; i < candidates.length; i++) {
+      try {
+        var ctrl = new AbortController();
+        var tid = setTimeout(function(){ ctrl.abort(); }, 2500);
+        var res = await fetch(candidates[i] + '/telemetry', { cache: 'no-store', signal: ctrl.signal });
+        clearTimeout(tid);
+        if (res.ok) { connectedUrl = candidates[i]; break; }
+      } catch(e){}
+    }
+
+    if (connectedUrl) {
+      if (!window._coreIsOnline || isFirstBoot) {
+        window._coreIsOnline = true;
+        playAwakening();
+        showFactBanner(true, 'ХОСТ В СЕТИ: ' + connectedUrl);
+      }
+    } else {
+      if (window._coreIsOnline !== false || isFirstBoot) {
+        window._coreIsOnline = false;
+        showFactBanner(false, 'ПРОВЕРЕНО: ' + (candidates.join(' | ') || 'ЛОКАЛЬНЫЙ И ВНЕШНИЙ ХОСТ НЕ ОТВЕЧАЮТ'));
+      }
+    }
+  }
+
+  setTimeout(function(){ probeRealConnection(true); }, 900);
+  setInterval(function(){ probeRealConnection(false); }, 6000);
 })();
