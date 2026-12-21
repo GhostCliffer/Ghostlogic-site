@@ -20,7 +20,7 @@ if (mode === 'custom' && kind) {
 st.textContent = 'html, body, canvas, *, *::before, *::after, input, textarea, button, a, select { cursor: url("blank.cur") 0 0, none !important; }';
 var dir = kind === 'quasar' ? 'assets/gui_cursor/quasar/' : 'assets/gui_cursor/blackhole/';
 var nf = kind === 'quasar' ? 24 : 1;
-var sz = kind === 'quasar' ? 112 : 52;
+var sz = kind === 'quasar' ? 112 : 64;
 bhEl.style.background = 'none';
 bhEl.style.boxShadow = 'none';
 bhEl.style.width = sz + 'px';
