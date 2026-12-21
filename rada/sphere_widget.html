@@ -4,30 +4,22 @@
 <meta charset="UTF-8">
 <style>
   html, body { margin:0; padding:0; width:100%; height:100%; background:transparent !important; overflow:hidden; user-select:none; font-family:'Segoe UI',sans-serif; }
-  #sphere-hit { position:absolute; top:4px; left:25px; width:260px; height:260px; border-radius:50%; cursor:grab; pointer-events:auto; display:flex; align-items:center; justify-content:center; }
+  #sphere-hit { position:absolute; top:10px; left:30px; width:260px; height:260px; border-radius:50%; cursor:grab; pointer-events:auto; display:flex; align-items:center; justify-content:center; }
   #sphere-hit:active { cursor:grabbing; }
   canvas { display:block; width:260px; height:260px; pointer-events:none; }
-  #mini-hud { position:absolute; top:254px; left:15px; width:280px; background:rgba(5,12,24,0.92); border:1px solid rgba(110,243,255,0.5); padding:8px 10px; color:#e6f6ff; font-size:11px; display:none; pointer-events:auto; backdrop-filter:blur(6px); }
-  #mini-ans { max-height:74px; overflow-y:auto; margin-bottom:6px; color:#b8e8ff; line-height:1.35; }
+  #mini-hud { position:absolute; top:262px; left:15px; width:290px; background:rgba(5,12,24,0.92); border:1px solid rgba(110,243,255,0.5); padding:8px 10px; color:#e6f6ff; font-size:11px; display:none; pointer-events:auto; backdrop-filter:blur(6px); }
+  #mini-ans { max-height:66px; overflow-y:auto; margin-bottom:6px; color:#b8e8ff; line-height:1.35; }
   #mini-row { display:flex; gap:4px; }
   #mini-in { flex:1; background:rgba(10,24,44,0.9); border:1px solid rgba(110,243,255,0.4); color:#fff; font-size:11px; padding:4px 6px; outline:none; }
   .m-btn { background:rgba(110,243,255,0.2); border:1px solid rgba(110,243,255,0.55); color:#6ef3ff; font-size:10px; padding:4px 7px; cursor:pointer; }
 </style>
 </head>
 <body>
-<div id="sphere-hit" title="ЛКМ — чат / перетащить • Двойной клик — развернуть космос">
-  <canvas id="c" width="520" height="520"></canvas>
-</div>
+<div id="sphere-hit" title="ЛКМ — чат / перетащить • Двойной клик — вернуть космос"><canvas id="c" width="520" height="520"></canvas></div>
 <div id="mini-hud">
-  <div style="display:flex;justify-content:space-between;margin-bottom:4px;font-size:9px;color:#6ef3ff;letter-spacing:1px;">
-    <span>РАДА • ОВЕРЛЕЙ</span>
-    <span id="btn-expand" style="cursor:pointer;color:#ffd68f;">[РАЗВЕРНУТЬ]</span>
-  </div>
+  <div style="display:flex;justify-content:space-between;margin-bottom:4px;font-size:9px;color:#6ef3ff;letter-spacing:1px;"><span>РАДА • ОВЕРЛЕЙ</span><span id="btn-expand" style="cursor:pointer;color:#ffd68f;">[ВЕРНУТЬ КОСМОС]</span></div>
   <div id="mini-ans">Я здесь. Перетащи меня куда удобно или задай вопрос.</div>
-  <div id="mini-row">
-    <input id="mini-in" type="text" placeholder="Спросить..." />
-    <button id="mini-send" class="m-btn">➤</button>
-  </div>
+  <div id="mini-row"><input id="mini-in" type="text" placeholder="Спросить..." /><button id="mini-send" class="m-btn">➤</button></div>
 </div>
 <script src="lib/three.min.js"></script>
 <script>
@@ -42,11 +34,10 @@ window.addEventListener('mouseup', () => { dragging = false; });
 hit.addEventListener('click', () => { if (moved) return; hud.style.display = (hud.style.display === 'none' || !hud.style.display) ? 'block' : 'none'; if (hud.style.display === 'block') setTimeout(() => inEl.focus(), 30); });
 hit.addEventListener('dblclick', () => { if (window.radaDesktop) window.radaDesktop.expandCosmos(); });
 document.getElementById('btn-expand').onclick = () => { if (window.radaDesktop) window.radaDesktop.expandCosmos(); };
-
 var renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), alpha: true, antialias: true });
 renderer.setSize(520, 520);
-var scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
-camera.position.z = 5.4;
+var scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+camera.position.z = 5.8;
 var R = 1.0;
 
 function radialTex(stops, size){
@@ -64,6 +55,7 @@ function makeSprite(tex, scale, opacity, color){
   if (color) m.color = new THREE.Color(color[0],color[1],color[2]);
   var s = new THREE.Sprite(m); s.scale.set(scale, scale, 1); return s;
 }
+
 var N1 = 55000, N2 = 8000, N = N1 + N2, pos = new Float32Array(N*3), seed = new Float32Array(N), ins = new Float32Array(N);
 for (var i=0;i<N;i++){
   var gx = Math.random()*2-1, gy = Math.random()*2-1, gz = Math.random()*2-1, L = Math.sqrt(gx*gx+gy*gy+gz*gz) || 1, isIn = (i >= N1);
@@ -79,21 +71,10 @@ var mat = new THREE.ShaderMaterial({
   fragmentShader: 'varying float vA; uniform vec3 uColor; void main(){ float a = smoothstep(0.5, 0.05, length(gl_PointCoord - 0.5)); gl_FragColor = vec4(uColor, vA * a); }'
 });
 var cloud = new THREE.Points(geo, mat); cloud.frustumCulled = false; scene.add(cloud);
-var halo = makeSprite(texGlow, R*3.1, 0.14, [0.55,0.62,0.72]); scene.add(halo);
-var rim  = makeSprite(texRim,  R*2.02, 0.58); scene.add(rim);
-var core1 = makeSprite(texHot,  R*0.24, 1.00); core1.material.depthTest = false; scene.add(core1);
+scene.add(makeSprite(texGlow, R*3.1, 0.14, [0.55,0.62,0.72]));
+scene.add(makeSprite(texRim, R*2.02, 0.58));
+var core1 = makeSprite(texHot, R*0.24, 1.00); core1.material.depthTest = false; scene.add(core1);
 var core2 = makeSprite(texGlow, R*0.65, 0.42, [0.78,0.86,1.0]); core2.material.depthTest = false; scene.add(core2);
-
-var coreSingularity = new THREE.Mesh(
-  new THREE.PlaneGeometry(2.35, 2.35),
-  new THREE.ShaderMaterial({
-    uniforms: { uT: { value: 0 }, uPower: { value: 0.25 }, uAgg: { value: 0 } },
-    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false,
-    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-    fragmentShader: 'varying vec2 vUv; uniform float uT; uniform float uPower; uniform float uAgg; void main(){ if (uPower <= 0.01) discard; float r = length(vUv); if (r > 1.0) discard; float a = atan(vUv.y, vUv.x); float core = exp(-r * 11.0) * 2.2; float waveR = fract(uT * 0.65); float shock = exp(-pow((r - waveR * 0.92) * 22.0, 2.0)) * (1.0 - waveR) * uAgg * 1.4; float flare = pow(max(0.0, sin(a * 7.0 + uT * 4.2) * cos(a * 5.0 - uT * 3.1)), 3.0); float corona = exp(-r * (4.2 - flare * 1.8)) * (0.55 + 0.85 * flare); vec3 cCold = vec3(0.88, 0.94, 1.0); vec3 cCrim = vec3(0.85, 0.02, 0.09); vec3 cGlow = mix(cCold, cCrim, uAgg); vec3 col = cGlow * (corona + shock) + vec3(1.0, 0.97, 0.95) * (core + shock * 0.35); gl_FragColor = vec4(col * uPower, clamp((core + corona + shock) * uPower, 0.0, 1.0)); }'
-  })
-);
-scene.add(coreSingularity);
 
 var occluder = new THREE.Mesh(new THREE.SphereGeometry(0.95, 32, 32), new THREE.MeshBasicMaterial({color: 0x000000, colorWrite: false})); occluder.renderOrder = 1; scene.add(occluder);
 
@@ -111,9 +92,6 @@ function animate(now) {
   var dt = Math.min(0.05, (now - prevT) / 1000); prevT = now;
   uni.uTime.value += dt; uni.uSpin.value += dt * (thinking ? 1.4 : 0.28);
   uni.uCompress.value += ((thinking ? 0.85 : 0.0) - uni.uCompress.value) * 0.07;
-  coreSingularity.material.uniforms.uT.value += dt;
-  coreSingularity.material.uniforms.uPower.value += ((thinking ? 0.95 : 0.25) - coreSingularity.material.uniforms.uPower.value) * 0.08;
-  coreSingularity.material.uniforms.uAgg.value += ((thinking ? 0.9 : 0.0) - coreSingularity.material.uniforms.uAgg.value) * 0.08;
   xRings.forEach(function(pts){
     var u = pts.userData, arr = pts.geometry.attributes.position.array;
     for (var i=0; i<u.cnt; i++){ u.angs[i] += dt * u.sp * (thinking ? 2.2 : 1.0); arr[i*3] = Math.cos(u.angs[i]) * u.rads[i]; arr[i*3+1] = Math.sin(u.angs[i]) * u.rads[i]; arr[i*3+2] = u.zs[i]; }
