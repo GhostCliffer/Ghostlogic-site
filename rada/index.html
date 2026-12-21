@@ -116,7 +116,7 @@
   #ether{width:100%;text-align:center;pointer-events:none;opacity:0;transition:opacity 0.9s ease;}
   #ether.show{opacity:1;}
   #ether-q{font-family:"Tektur","Jura",sans-serif;font-size:11px;font-weight:700;letter-spacing:4.5px;text-transform:uppercase;color:#ffd68f;margin-bottom:7px;text-shadow:0 2px 6px rgba(0,0,0,0.98),0 0 12px rgba(255,185,80,0.52),0 0 24px rgba(255,150,45,0.25);}
-  #ether-a{font-family:"Jura","Tektur",sans-serif;font-size:19.5px;font-weight:600;letter-spacing:1.8px;line-height:1.58;color:#f5faff;text-shadow:0 2px 6px rgba(0,0,0,0.98),0 0 14px rgba(155,210,255,0.62),0 0 30px rgba(85,160,255,0.34);white-space:pre-wrap;word-wrap:break-word;margin-bottom:12px;}
+  #ether-a{font-family:"Jura","Tektur",sans-serif;font-size:19.5px;font-weight:600;letter-spacing:1.8px;line-height:1.58;color:#f5faff;text-shadow:0 2px 6px rgba(0,0,0,0.98),0 0 14px rgba(155,210,255,0.62),0 0 30px rgba(85,160,255,0.34);white-space:pre-wrap;word-wrap:break-word;margin-bottom:12px;max-height:26vh;overflow-y:auto;padding:0 14px;}
 
   /* Поле ввода с градиентным лучом-подчёркиванием и объёмным шрифтом */
   #inwrap{width:64%;max-width:620px;display:flex;flex-direction:column;align-items:center;position:relative;}
@@ -364,24 +364,22 @@ function startCycle(qText, isTest){
   if (isTest){ setTimeout(function(){ if(cycle){ cycle.buf = 'Проверка реакции завершена. Периметр и ядро в норме.'; cycle.done = true; checkThinkFinish(); } }, 500); }
   else if (ws && ws.readyState === 1){ ws.send(JSON.stringify({text: qText})); }
   else { cycle.buf = 'Ядро не в сети.'; cycle.done = true; checkThinkFinish(); }
-  setTimeout(checkThinkFinish, 7000);
+  setTimeout(checkThinkFinish, 5000);
 }
-function checkThinkFinish(){ if (cycle && phase === 'think' && cycle.done && (performance.now() - cycle.start >= 7000)) beginAnswerPhase(); }
+function checkThinkFinish(){ if (cycle && phase === 'think' && cycle.done && (performance.now() - cycle.start >= 5000)) beginAnswerPhase(); }
 function beginAnswerPhase(){
   phase = 'answer'; var ansStart = performance.now(), fullText = cycle.buf.trim() || '...';
   setStatus('answer', 'формирую ответ'); elEthQ.textContent = cycle.q; elEthA.textContent = ''; elEther.classList.add('show'); isSpeaking = true;
-  var halfLen = Math.ceil(fullText.length / 2), mid = Math.floor(fullText.length / 2), step = 0;
-  var stepMs = Math.max(24, Math.min(55, Math.floor(6200 / Math.max(1, halfLen))));
+  var idx = 0;
   typeTimer = setInterval(function(){
-    if (step <= halfLen){
-      var sIdx = Math.max(0, mid - step), eIdx = Math.min(fullText.length, mid + step + 1);
-      elEthA.textContent = fullText.slice(sIdx, eIdx);
-      step++;
+    if (idx < fullText.length){
+      elEthA.textContent += fullText[idx++];
+      elEthA.scrollTop = elEthA.scrollHeight;
     } else {
       clearInterval(typeTimer); isSpeaking = false; addHist('rada', fullText);
-      setTimeout(finishCycle, Math.max(0, 7000 - (performance.now() - ansStart)));
+      setTimeout(finishCycle, 400);
     }
-  }, stepMs);
+  }, 14);
 }
 function finishCycle(){ phase = 'calm'; cycle = null; setStatus(ws && ws.readyState === 1 ? 'online' : '', ws && ws.readyState === 1 ? 'ожидание' : 'ядро не в сети'); etherTimer = setTimeout(function(){ elEther.classList.remove('show'); }, 20000); }
 
@@ -405,7 +403,7 @@ function tick(){
   var tComp = 0, tBlast = 0, tSpin = 1.0, tJit = 1.0, tCol = [0.92,0.95,1.0], tHalo = [0.55,0.62,0.72], tOp = 0.68;
   if (phase === 'think' && cycle){
     var el = (performance.now() - cycle.start) / 1000;
-    if (el < 1.5){ tComp = 1.0; tBlast = 0.0; tSpin = 6.5; tJit = 3.5; tCol = [0.95,0.88,0.92]; tHalo = [0.55,0.02,0.12]; tOp = 0.48; }
+    if (el < 2.5){ tComp = 1.0; tBlast = 0.0; tSpin = 6.5; tJit = 3.5; tCol = [0.95,0.88,0.92]; tHalo = [0.55,0.02,0.12]; tOp = 0.48; }
     else { tComp = 0.22; tBlast = 1.25 + 0.30*Math.sin(t*7.5); tSpin = 6.2; tJit = 4.2; tCol = [0.95,0.88,0.90]; tHalo = [0.78,0.02,0.08]; tOp = 0.62; }
     lineAgg = Math.min(1, lineAgg + dt*2.5);
   } else if (phase === 'answer'){

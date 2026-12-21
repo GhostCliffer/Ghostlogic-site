@@ -1,0 +1,510 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>РАДА</title>
+<style>
+  html,body{margin:0;padding:0;background:#000;overflow:hidden;height:100%;}
+  body{font-family:"Bahnschrift","Segoe UI",sans-serif;color:#d6e4f2;-webkit-font-smoothing:antialiased;}
+  #scene{position:fixed;inset:0;}
+  canvas{display:block;}
+  #ui{position:fixed;inset:0;pointer-events:none;z-index:2;}
+
+  /* Верхний левый статус: объёмный ледяной HUD */
+  #top-left{position:fixed;top:22px;left:28px;display:flex;align-items:center;gap:12px;font-family:"Bahnschrift","Segoe UI",sans-serif;font-size:12px;font-weight:700;letter-spacing:3.4px;text-transform:uppercase;color:#b8d8f8;text-shadow:0 2px 0 #07111e,0 0 14px rgba(120,190,255,.65);}
+  #dot{width:8px;height:8px;border-radius:50%;background:#5a6572;box-shadow:0 0 10px rgba(90,101,114,.6);transition:all .4s;}
+  #dot.online{background:#47e89b;box-shadow:0 0 14px rgba(71,232,155,.9);}
+  #dot.busy{background:#ff6640;box-shadow:0 0 16px rgba(255,102,64,.95);}
+  #dot.answer{background:#7cc8ff;box-shadow:0 0 16px rgba(124,200,255,.95);}
+
+  /* Верхние правые кнопки HUD: скошенные футуристичные грани + объёмная светящаяся гравировка */
+  #top-right{position:fixed;top:20px;right:28px;display:flex;gap:12px;pointer-events:auto;}
+  .top-btn{background:linear-gradient(180deg,rgba(18,32,56,.78) 0%,rgba(6,12,24,.88) 100%);border:1px solid rgba(155,205,255,.38);clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);color:#d8ecff;font-family:"Bahnschrift","Segoe UI",sans-serif;font-size:12px;font-weight:700;letter-spacing:3.4px;padding:8px 20px;cursor:pointer;backdrop-filter:blur(8px);text-shadow:0 2px 0 #060d18,0 0 12px rgba(145,205,255,.6);box-shadow:inset 0 1px 0 rgba(225,242,255,.22);transition:all .22s ease;}
+  .top-btn:hover,.top-btn.active{border-color:#bfe0ff;color:#ffffff;background:linear-gradient(180deg,rgba(65,130,210,.42) 0%,rgba(22,55,105,.58) 100%);text-shadow:0 2px 0 #071324,0 0 16px rgba(185,225,255,.95),0 0 28px rgba(95,175,255,.7);box-shadow:inset 0 1px 0 rgba(240,250,255,.4);}
+
+  /* Выпадающее меню настроек и панель чата */
+  #settings-pop{position:fixed;top:62px;right:28px;width:284px;background:rgba(4,9,17,.92);border:1px solid rgba(150,200,250,.38);clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);padding:16px;display:none;flex-direction:column;gap:12px;pointer-events:auto;z-index:5;backdrop-filter:blur(12px);box-shadow:0 16px 40px rgba(0,0,0,.9);}
+  #settings-pop .st-title{font-size:11px;font-weight:700;letter-spacing:2.8px;color:#8eb0d4;margin-bottom:2px;text-shadow:0 1px 3px #000;}
+  .mode-row{display:flex;gap:8px;}
+  .mode-btn{flex:1;background:rgba(10,18,32,.7);border:1px solid rgba(140,185,235,.3);clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);color:#9ebad8;font-family:"Bahnschrift","Segoe UI",sans-serif;font-size:11.5px;font-weight:600;letter-spacing:2px;padding:8px 6px;cursor:pointer;transition:all .2s;}
+  .mode-btn.sel{border-color:#b2daff;color:#fff;background:rgba(75,140,215,.32);text-shadow:0 0 12px rgba(165,220,255,.8);}
+  #chat-drawer{position:fixed;top:62px;right:28px;bottom:15vh;width:400px;max-width:90vw;background:rgba(3,7,14,.86);border:1px solid rgba(150,200,250,.3);clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);display:none;flex-direction:column;pointer-events:auto;z-index:5;backdrop-filter:blur(12px);box-shadow:0 16px 40px rgba(0,0,0,.9);}
+  #chat-hist{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px;font-size:14.5px;font-weight:500;line-height:1.55;}
+  #chat-hist::-webkit-scrollbar{width:3px;}
+  #chat-hist::-webkit-scrollbar-thumb{background:rgba(150,200,250,.4);}
+  .msg-u{color:#ffe2a8;align-self:flex-end;text-align:right;max-width:85%;text-shadow:0 2px 4px #000,0 0 12px rgba(255,195,95,.4);}
+  .msg-u span{display:block;font-size:10px;font-weight:700;letter-spacing:2.4px;color:#c29b5c;margin-bottom:3px;}
+  .msg-r{color:#f0f7ff;align-self:flex-start;max-width:90%;white-space:pre-wrap;text-shadow:0 2px 4px #000,0 0 12px rgba(145,205,255,.4);}
+  .msg-r span{display:block;font-size:10px;font-weight:700;letter-spacing:2.4px;color:#78a8dc;margin-bottom:3px;}
+
+  /* Верхняя зона эфира: золотой тег вопроса + 3D-градиентный ответ Рады с неоновым объёмом */
+  #top-ether-zone{position:fixed;left:50%;transform:translateX(-50%);top:3.8vh;width:70%;min-width:360px;max-width:1060px;display:flex;flex-direction:column;align-items:center;pointer-events:auto;z-index:4;}
+  #ether{width:100%;text-align:center;pointer-events:none;opacity:0;transition:opacity 0.85s ease;}
+  #ether.show{opacity:1;}
+  #ether-q{display:inline-flex;align-items:center;gap:14px;font-size:12px;font-weight:700;letter-spacing:5.2px;text-transform:uppercase;color:#ffe2a6;margin-bottom:9px;text-shadow:0 2px 0 #1f1304,0 0 14px rgba(255,195,85,0.85),0 0 28px rgba(255,150,35,0.45);}
+  #ether-q::before,#ether-q::after{content:"";width:28px;height:1px;background:linear-gradient(90deg,transparent,rgba(255,210,120,0.75),transparent);box-shadow:0 0 8px rgba(255,195,85,0.6);}
+  #ether-a{font-size:21px;font-weight:600;letter-spacing:2.2px;line-height:1.52;background:linear-gradient(180deg,#ffffff 0%,#d8ecff 58%,#89c4ff 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 2px 0 #09182c) drop-shadow(0 0 12px rgba(155,215,255,0.78)) drop-shadow(0 0 26px rgba(75,155,255,0.45));white-space:pre-wrap;word-wrap:break-word;margin-bottom:14px;}
+
+  /* Поле ввода с градиентным лучом и объёмным хромированным текстом */
+  #inwrap{width:64%;max-width:620px;display:flex;flex-direction:column;align-items:center;position:relative;}
+  #inwrap::after{content:"";width:100%;height:1px;background:linear-gradient(90deg,rgba(140,195,255,0) 0%,rgba(180,225,255,0.6) 50%,rgba(140,195,255,0) 100%);box-shadow:0 0 14px rgba(145,205,255,0.5);transition:all .3s;}
+  #inwrap:focus-within::after{background:linear-gradient(90deg,rgba(140,195,255,0) 0%,rgba(220,242,255,0.98) 50%,rgba(140,195,255,0) 100%);box-shadow:0 0 22px rgba(170,225,255,0.85);}
+  #chat{width:100%;background:transparent;border:none;outline:none;color:#f5faff;font-family:"Bahnschrift","Segoe UI",sans-serif;font-size:18px;font-weight:600;letter-spacing:2.2px;text-align:center;padding:6px 14px 8px;caret-color:#bfe0ff;text-shadow:0 2px 0 #081526,0 0 14px rgba(165,220,255,0.78);}
+
+  /* Нижний энергетический жезл */
+  #bottom{position:fixed;left:50%;transform:translateX(-50%);bottom:4.5vh;width:74%;min-width:360px;max-width:1240px;pointer-events:none;}
+  #energy-line{width:100%;height:96px;display:block;pointer-events:none;}
+
+  /* Экран входа */
+  #name{position:fixed;inset:0;background:radial-gradient(circle at center,rgba(10,18,32,.92) 0%,#000 75%);display:none;flex-direction:column;align-items:center;justify-content:center;z-index:10;}
+  #name .q{font-size:16px;font-weight:700;letter-spacing:4.5px;text-transform:uppercase;color:#cce4fc;margin-bottom:26px;text-shadow:0 2px 0 #081526,0 0 18px rgba(155,210,255,.65);}
+  #name input{width:300px;background:transparent;border:none;border-bottom:1px solid rgba(165,215,255,.6);color:#f7fbff;font-family:"Bahnschrift","Segoe UI",sans-serif;font-size:18px;font-weight:600;letter-spacing:3px;text-align:center;padding:8px;outline:none;caret-color:#bfe0ff;text-shadow:0 2px 0 #081526,0 0 14px rgba(165,215,255,.7);}
+  #name button{margin-top:32px;background:linear-gradient(180deg,rgba(45,95,155,.28) 0%,rgba(18,45,85,.42) 100%);border:1px solid rgba(165,215,255,.65);clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);color:#eef6ff;font-family:"Bahnschrift","Segoe UI",sans-serif;font-size:13px;font-weight:700;letter-spacing:5px;padding:12px 46px;cursor:pointer;text-shadow:0 2px 0 #071324,0 0 14px rgba(165,215,255,.75);transition:all .25s;}
+  #name button:hover{background:linear-gradient(180deg,rgba(75,145,225,.42) 0%,rgba(30,70,130,.58) 100%);border-color:#d8eeff;}
+  #err{position:fixed;top:52px;left:26px;right:26px;color:#ff5555;font-size:12px;white-space:pre-wrap;display:none;z-index:20;}
+  /* Карточка космических объектов (#lore-card) в едином голографическом стиле HUD */
+  #lore-card{position:fixed;left:50%;transform:translateX(-50%);bottom:5.2vh;width:640px;max-width:90vw;display:none;flex-direction:column;align-items:center;text-align:center;pointer-events:auto;z-index:6;}
+  #lore-tag{display:inline-flex;align-items:center;gap:12px;font-size:11.5px;font-weight:700;letter-spacing:4.6px;text-transform:uppercase;color:#ffe2a6;margin-bottom:8px;text-shadow:0 2px 0 #1f1304,0 0 14px rgba(255,195,85,0.85);}
+  #lore-tag::before,#lore-tag::after{content:"";width:24px;height:1px;background:linear-gradient(90deg,transparent,rgba(255,210,120,0.75),transparent);}
+  #lore-title{font-size:24px;font-weight:700;letter-spacing:3.6px;text-transform:uppercase;background:linear-gradient(180deg,#ffffff 0%,#d8ecff 58%,#89c4ff 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 2px 0 #09182c) drop-shadow(0 0 14px rgba(155,215,255,0.8));margin-bottom:10px;}
+  #lore-text{font-size:15px;font-weight:400;letter-spacing:1.4px;line-height:1.58;color:#dcebf9;text-shadow:0 2px 6px #000,0 0 14px rgba(0,0,0,0.95);margin-bottom:16px;}
+  #lore-back{background:linear-gradient(180deg,rgba(18,32,56,.82) 0%,rgba(6,12,24,.92) 100%);border:1px solid rgba(155,205,255,.42);clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);color:#d8ecff;font-family:"Bahnschrift","Segoe UI",sans-serif;font-size:11.5px;font-weight:700;letter-spacing:3.6px;text-transform:uppercase;padding:8px 24px;cursor:pointer;text-shadow:0 2px 0 #060d18,0 0 12px rgba(145,205,255,.65);transition:all .22s ease;}
+  #lore-back:hover{border-color:#bfe0ff;color:#fff;background:linear-gradient(180deg,rgba(65,130,210,.45) 0%,rgba(22,55,105,.62) 100%);}
+  @media (max-width: 900px) and (orientation: portrait) {
+    #bottom { left: 50% !important; transform: translateX(-50%) !important; width: 92vw !important; min-width: 0 !important; max-width: 92vw !important; bottom: 3.5vh !important; }
+    #energy-line { width: 100% !important; height: 64px !important; }
+    #top-ether-zone { width: 92vw !important; min-width: 0 !important; max-width: 92vw !important; top: 82px !important; }
+    #inwrap { width: 92% !important; max-width: none !important; }
+  }
+</style>
+<style>
+  html,body{margin:0;padding:0;background:#000;overflow:hidden;height:100%;}
+  body{font-family:"Jura","Tektur",sans-serif;color:#d6e4f2;-webkit-font-smoothing:antialiased;}
+  #scene{position:fixed;inset:0;}
+  canvas{display:block;}
+  #ui{position:fixed;inset:0;pointer-events:none;z-index:2;}
+
+  /* Верхний левый статус: объёмная телеметрия */
+  #top-left{position:fixed;top:22px;left:28px;display:flex;align-items:center;gap:11px;font-family:"Tektur","Jura",sans-serif;font-size:11px;font-weight:600;letter-spacing:2.8px;text-transform:uppercase;color:#9bb4ce;text-shadow:0 2px 6px rgba(0,0,0,.95),0 0 12px rgba(130,185,245,.32);}
+  #dot{width:7px;height:7px;border-radius:50%;background:#5a6572;box-shadow:0 0 8px rgba(90,101,114,.5);transition:all .4s;}
+  #dot.online{background:#47e89b;box-shadow:0 0 12px rgba(71,232,155,.75);}
+  #dot.busy{background:#ff6640;box-shadow:0 0 14px rgba(255,102,64,.85);}
+  #dot.answer{background:#7cc8ff;box-shadow:0 0 14px rgba(124,200,255,.85);}
+
+  /* Верхние правые кнопки HUD: голографическое стекло + объёмная гравировка */
+  #top-right{position:fixed;top:20px;right:28px;display:flex;gap:12px;pointer-events:auto;}
+  .top-btn{background:rgba(6,12,22,.55);border:1px solid rgba(135,175,220,.26);border-radius:2px;color:#b8d2ec;font-family:"Tektur","Jura",sans-serif;font-size:10.5px;font-weight:700;letter-spacing:3.2px;padding:7px 16px;cursor:pointer;backdrop-filter:blur(6px);text-shadow:0 1px 4px rgba(0,0,0,.95),0 0 10px rgba(130,185,250,.28);box-shadow:0 4px 14px rgba(0,0,0,.65),inset 0 1px 0 rgba(200,230,255,.08);transition:all .25s ease;}
+  .top-btn:hover,.top-btn.active{border-color:rgba(175,215,255,.75);color:#ffffff;background:rgba(45,95,155,.22);text-shadow:0 1px 5px rgba(0,0,0,.95),0 0 14px rgba(155,210,255,.75);box-shadow:0 0 18px rgba(110,175,250,.25),inset 0 1px 0 rgba(220,240,255,.2);}
+
+  /* Выпадающее меню настроек и панель чата */
+  #settings-pop{position:fixed;top:58px;right:28px;width:276px;background:rgba(4,9,17,.88);border:1px solid rgba(135,175,220,.32);border-radius:3px;padding:16px;display:none;flex-direction:column;gap:12px;pointer-events:auto;z-index:5;backdrop-filter:blur(10px);box-shadow:0 12px 32px rgba(0,0,0,.85);}
+  #settings-pop .st-title{font-family:"Tektur","Jura",sans-serif;font-size:10px;font-weight:600;letter-spacing:2.6px;color:#7c96b2;margin-bottom:2px;text-shadow:0 1px 3px #000;}
+  .mode-row{display:flex;gap:8px;}
+  .mode-btn{flex:1;background:rgba(10,18,30,.6);border:1px solid rgba(130,170,215,.24);color:#9bb6d4;font-family:"Jura","Tektur",sans-serif;font-size:11px;font-weight:600;letter-spacing:1.8px;padding:7px 6px;cursor:pointer;transition:all .2s;}
+  .mode-btn.sel{border-color:#9fd0ff;color:#fff;background:rgba(75,135,205,.24);text-shadow:0 0 10px rgba(150,210,255,.6);}
+  #chat-drawer{position:fixed;top:58px;right:28px;bottom:15vh;width:390px;max-width:90vw;background:rgba(3,7,14,.80);border:1px solid rgba(135,175,220,.26);border-radius:3px;display:none;flex-direction:column;pointer-events:auto;z-index:5;backdrop-filter:blur(10px);box-shadow:0 14px 36px rgba(0,0,0,.85);}
+  #chat-hist{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px;font-size:13px;line-height:1.55;}
+  #chat-hist::-webkit-scrollbar{width:3px;}
+  #chat-hist::-webkit-scrollbar-thumb{background:rgba(135,175,220,.35);}
+  .msg-u{color:#ffd896;align-self:flex-end;text-align:right;max-width:85%;text-shadow:0 1px 6px rgba(0,0,0,.9),0 0 10px rgba(255,190,95,.25);}
+  .msg-u span{display:block;font-size:10px;letter-spacing:2px;color:#9e8152;margin-bottom:3px;}
+  .msg-r{color:#eaf4ff;align-self:flex-start;max-width:90%;white-space:pre-wrap;text-shadow:0 1px 6px rgba(0,0,0,.9),0 0 10px rgba(140,195,255,.28);}
+  .msg-r span{display:block;font-size:10px;letter-spacing:2px;color:#6c98c7;margin-bottom:3px;}
+
+  /* Верхняя зона эфира: объёмный голографический текст ответа Рады + светящаяся строка печати */
+  #top-ether-zone{position:fixed;left:50%;transform:translateX(-50%);top:4.2vh;width:66%;min-width:360px;max-width:1020px;display:flex;flex-direction:column;align-items:center;pointer-events:auto;z-index:4;}
+  #ether{width:100%;text-align:center;pointer-events:none;opacity:0;transition:opacity 0.9s ease;}
+  #ether.show{opacity:1;}
+  #ether-q{font-family:"Tektur","Jura",sans-serif;font-size:11px;font-weight:700;letter-spacing:4.5px;text-transform:uppercase;color:#ffd68f;margin-bottom:7px;text-shadow:0 2px 6px rgba(0,0,0,0.98),0 0 12px rgba(255,185,80,0.52),0 0 24px rgba(255,150,45,0.25);}
+  #ether-a{font-family:"Jura","Tektur",sans-serif;font-size:19.5px;font-weight:600;letter-spacing:1.8px;line-height:1.58;color:#f5faff;text-shadow:0 2px 6px rgba(0,0,0,0.98),0 0 14px rgba(155,210,255,0.62),0 0 30px rgba(85,160,255,0.34);white-space:pre-wrap;word-wrap:break-word;margin-bottom:12px;}
+
+  /* Поле ввода с градиентным лучом-подчёркиванием и объёмным шрифтом */
+  #inwrap{width:64%;max-width:620px;display:flex;flex-direction:column;align-items:center;position:relative;}
+  #inwrap::after{content:"";width:100%;height:1px;background:linear-gradient(90deg,rgba(140,195,255,0) 0%,rgba(165,215,255,0.45) 50%,rgba(140,195,255,0) 100%);box-shadow:0 0 10px rgba(135,195,255,0.35);transition:all .3s;}
+  #inwrap:focus-within::after{background:linear-gradient(90deg,rgba(140,195,255,0) 0%,rgba(200,232,255,0.85) 50%,rgba(140,195,255,0) 100%);box-shadow:0 0 16px rgba(155,210,255,0.65);}
+  #chat{width:100%;background:transparent;border:none;outline:none;color:#f4f9ff;font-family:"Jura","Tektur",sans-serif;font-size:17px;font-weight:600;letter-spacing:1.6px;text-align:center;padding:6px 14px 7px;caret-color:#a8d5ff;text-shadow:0 2px 6px rgba(0,0,0,0.98),0 0 12px rgba(150,205,255,0.52);}
+
+  /* Нижний энергетический жезл (чистый, без наложения текста) */
+  #bottom{position:fixed;left:50%;transform:translateX(-50%);bottom:4.5vh;width:74%;min-width:360px;max-width:1240px;pointer-events:none;}
+  #energy-line{width:100%;height:96px;display:block;pointer-events:none;}
+
+  /* Экран входа */
+  #name{position:fixed;inset:0;background:radial-gradient(circle at center,rgba(10,18,32,.92) 0%,#000 75%);display:none;flex-direction:column;align-items:center;justify-content:center;z-index:10;}
+  #name .q{font-family:"Tektur","Jura",sans-serif;font-size:15px;font-weight:500;letter-spacing:3.5px;text-transform:uppercase;color:#b8d4f0;margin-bottom:26px;text-shadow:0 2px 8px #000,0 0 16px rgba(145,200,255,.45);}
+  #name input{width:290px;background:transparent;border:none;border-bottom:1px solid rgba(155,205,255,.5);color:#f4f9ff;font-family:"Tektur","Jura",sans-serif;font-size:17px;letter-spacing:2.5px;text-align:center;padding:8px;outline:none;caret-color:#a8d5ff;text-shadow:0 0 12px rgba(155,210,255,.5);}
+  #name button{margin-top:32px;background:rgba(45,95,155,.16);border:1px solid rgba(155,205,255,.55);color:#e4f1ff;font-family:"Tektur","Jura",sans-serif;font-size:12px;font-weight:600;letter-spacing:4.5px;padding:11px 42px;cursor:pointer;text-shadow:0 0 12px rgba(155,210,255,.55);box-shadow:0 0 20px rgba(95,165,245,.2);transition:all .3s;}
+  #name button:hover{background:rgba(75,145,225,.28);border-color:rgba(195,230,255,.9);box-shadow:0 0 26px rgba(130,195,255,.4);}
+  #err{position:fixed;top:52px;left:26px;right:26px;color:#ff5555;font-size:12px;white-space:pre-wrap;display:none;z-index:20;}
+  /* Карточка космических объектов (#lore-card) в едином голографическом стиле HUD */
+  #lore-card{position:fixed;left:50%;transform:translateX(-50%);bottom:5.2vh;width:640px;max-width:90vw;display:none;flex-direction:column;align-items:center;text-align:center;pointer-events:auto;z-index:6;}
+  #lore-tag{display:inline-flex;align-items:center;gap:12px;font-size:11.5px;font-weight:700;letter-spacing:4.6px;text-transform:uppercase;color:#ffe2a6;margin-bottom:8px;text-shadow:0 2px 0 #1f1304,0 0 14px rgba(255,195,85,0.85);}
+  #lore-tag::before,#lore-tag::after{content:"";width:24px;height:1px;background:linear-gradient(90deg,transparent,rgba(255,210,120,0.75),transparent);}
+  #lore-title{font-size:24px;font-weight:700;letter-spacing:3.6px;text-transform:uppercase;background:linear-gradient(180deg,#ffffff 0%,#d8ecff 58%,#89c4ff 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 2px 0 #09182c) drop-shadow(0 0 14px rgba(155,215,255,0.8));margin-bottom:10px;}
+  #lore-text{font-size:15px;font-weight:400;letter-spacing:1.4px;line-height:1.58;color:#dcebf9;text-shadow:0 2px 6px #000,0 0 14px rgba(0,0,0,0.95);margin-bottom:16px;}
+  #lore-back{background:linear-gradient(180deg,rgba(18,32,56,.82) 0%,rgba(6,12,24,.92) 100%);border:1px solid rgba(155,205,255,.42);clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);color:#d8ecff;font-family:"Bahnschrift","Segoe UI",sans-serif;font-size:11.5px;font-weight:700;letter-spacing:3.6px;text-transform:uppercase;padding:8px 24px;cursor:pointer;text-shadow:0 2px 0 #060d18,0 0 12px rgba(145,205,255,.65);transition:all .22s ease;}
+  #lore-back:hover{border-color:#bfe0ff;color:#fff;background:linear-gradient(180deg,rgba(65,130,210,.45) 0%,rgba(22,55,105,.62) 100%);}
+  @media (max-width: 900px) and (orientation: portrait) {
+    #bottom { left: 50% !important; transform: translateX(-50%) !important; width: 92vw !important; min-width: 0 !important; max-width: 92vw !important; bottom: 3.5vh !important; }
+    #energy-line { width: 100% !important; height: 64px !important; }
+    #top-ether-zone { width: 92vw !important; min-width: 0 !important; max-width: 92vw !important; top: 82px !important; }
+    #inwrap { width: 92% !important; max-width: none !important; }
+  }
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div id="ui">
+  <div id="top-left"><span id="dot"></span><span id="action-text">ожидание</span></div>
+  <div id="top-right">
+    <button class="top-btn" id="btn-user">АРХИТЕКТОР</button>
+    <button class="top-btn" id="btn-set">НАСТРОЙКИ</button>
+    <button class="top-btn" id="btn-chat">ЧАТ</button>
+  </div>
+  <div id="settings-pop">
+    <div class="st-title">РЕЖИМ ЛИНИИ ОТВЕТА</div>
+    <div class="mode-row">
+      <button class="mode-btn sel" id="m-voice">ГОЛОСОВОЙ</button>
+      <button class="mode-btn" id="m-text">ТЕКСТОВЫЙ</button>
+    </div>
+    <div class="st-title" style="margin-top:6px;">ПРОВЕРКА РЕАКЦИИ</div>
+    <button class="mode-btn" id="btn-test-agg">ТЕСТ СЖАТИЯ И ВЗРЫВА</button>
+  </div>
+  <div id="chat-drawer"><div id="chat-hist"></div></div>
+  <div id="top-ether-zone">
+    <div id="ether"><div id="ether-q"></div><div id="ether-a"></div></div>
+    <div id="inwrap"><input id="chat" autocomplete="off" spellcheck="false"></div>
+  </div>
+  <div id="bottom"><canvas id="energy-line"></canvas></div>
+</div>
+<div id="name"><div class="q">Как тебя зовут?</div><input id="nm" autocomplete="off" spellcheck="false"><button id="go">ВОЙТИ</button></div>
+<pre id="err"></pre>
+<script src="lib/three.min.js"></script>
+<script>
+(function(){
+'use strict';
+var errBox = document.getElementById('err');
+window.addEventListener('error', function(e){ errBox.style.display='block'; errBox.textContent = 'Ошибка: ' + e.message; });
+var R = 1, VIEW = 0.56, FOV = 50, TAN = Math.tan(FOV*Math.PI/360); function getCamZ(){ var w = window.innerWidth || document.documentElement.clientWidth || 360; var h = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 800); var asp = w / h; var baseZ = R / (VIEW * TAN); return asp < 1.0 ? (baseZ * Math.min(3.1, 1.45 / asp)) : baseZ; } var CAMZ = getCamZ();
+var renderer = window.renderer = new THREE.WebGLRenderer({antialias:false});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 1.5));
+renderer.setSize(innerWidth, innerHeight);
+renderer.setClearColor(0x000000, 1);
+document.getElementById('scene').appendChild(renderer.domElement);
+var scene = window.scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, innerWidth/innerHeight, 0.1, 100);
+camera.position.set(0, 0, CAMZ); setInterval(function(){ if (!window._isWarping){ var nz = getCamZ(); if (Math.abs(camera.position.z - nz) > 0.05){ CAMZ = nz; camera.position.z = nz; camera.aspect = innerWidth/Math.max(1,innerHeight); camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); } } }, 300);
+window.addEventListener('resize', function(){ camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+function radialTex(stops, size){
+  var c = document.createElement('canvas'); c.width = c.height = size;
+  var g = c.getContext('2d'), gr = g.createRadialGradient(size/2, size/2, 0, size/2, size/2, size/2);
+  for (var i=0;i<stops.length;i++) gr.addColorStop(stops[i][0], stops[i][1]);
+  g.fillStyle = gr; g.fillRect(0,0,size,size);
+  var t = new THREE.CanvasTexture(c); t.needsUpdate = true; return t;
+}
+var texGlow = radialTex([[0,'rgba(255,255,255,1)'],[0.25,'rgba(214,228,255,0.55)'],[0.6,'rgba(120,160,255,0.12)'],[1,'rgba(0,0,0,0)']],256);
+var texRim  = radialTex([[0,'rgba(0,0,0,0)'],[0.82,'rgba(0,0,0,0)'],[0.89,'rgba(190,212,255,0.45)'],[0.94,'rgba(255,255,255,0.9)'],[1,'rgba(0,0,0,0)']],256);
+var texHot  = radialTex([[0,'rgba(255,255,255,1)'],[0.45,'rgba(255,255,255,0.9)'],[0.75,'rgba(230,240,255,0.3)'],[1,'rgba(0,0,0,0)']],128);
+function makeSprite(tex, scale, opacity, color){
+  var m = new THREE.SpriteMaterial({map:tex, blending:THREE.AdditiveBlending, depthWrite:false, transparent:true, opacity:opacity});
+  if (color) m.color = new THREE.Color(color[0],color[1],color[2]);
+  var s = new THREE.Sprite(m); s.scale.set(scale, scale, 1); return s;
+}
+var N1 = 55000, N2 = 8000, N = N1 + N2, pos = new Float32Array(N*3), seed = new Float32Array(N), ins = new Float32Array(N);
+for (var i=0;i<N;i++){
+  var gx = Math.random()*2-1, gy = Math.random()*2-1, gz = Math.random()*2-1, L = Math.sqrt(gx*gx+gy*gy+gz*gz) || 1, isIn = (i >= N1);
+  var rr = isIn ? 0.92*Math.pow(Math.random(), 1/3) : (1 - 0.03*Math.pow(Math.random(),2));
+  pos[i*3]=gx/L*rr; pos[i*3+1]=gy/L*rr; pos[i*3+2]=gz/L*rr; seed[i]=Math.random(); ins[i]=isIn?1:0;
+}
+var geo = new THREE.BufferGeometry();
+geo.setAttribute('position', new THREE.BufferAttribute(pos,3)); geo.setAttribute('aSeed', new THREE.BufferAttribute(seed,1)); geo.setAttribute('aIn', new THREE.BufferAttribute(ins,1));
+var uni = { uTime:{value:0}, uSpin:{value:0}, uCompress:{value:0}, uBlast:{value:0}, uJitter:{value:1}, uSize:{value:1.85}, uPR:{value:renderer.getPixelRatio()}, uOpacity:{value:0.36}, uColor:{value:new THREE.Color(0.86,0.89,0.94)} };
+var mat = new THREE.ShaderMaterial({
+  uniforms: uni, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
+  vertexShader: 'attribute float aSeed; attribute float aIn; uniform float uTime,uSpin,uCompress,uBlast,uJitter,uSize,uPR,uOpacity; varying float vA; void main(){ vec3 p = position; float pull = pow(fract(aSeed*19.7 + uTime*0.65), 1.4) * uCompress * (1.0 - uBlast); float swirl = uSpin + (0.7 + 9.5*uCompress*(1.0 - uBlast)) * (1.0 - length(p)*0.5 + pull); float c = cos(swirl), s = sin(swirl); p = vec3(c*p.x - s*p.z, p.y*(1.0 - 0.55*pull), s*p.x + c*p.z); vec3 dir = normalize(p + 1e-5); p += dir * (sin(uTime*3.2 + aSeed*47.0) * 0.007 * uJitter); float streamGroup = pow(abs(sin(dir.x*9.0) * cos(dir.y*9.0) * sin(dir.z*9.0)), 2.2); float pulseFly = fract(aSeed * 13.7 + uTime * 1.35); p *= max(0.03, 1.0 - 0.92*pull - 0.25*uCompress*(1.0 - uBlast)); p += dir * (uBlast * (0.12 + streamGroup * pulseFly * 1.85)); vec4 mv = modelViewMatrix * vec4(p,1.0); gl_PointSize = clamp(uSize * uPR * (3.7 / max(0.1,-mv.z)) * (1.0 - aIn*0.25), 0.5, 5.2); gl_Position = projectionMatrix * mv; vA = uOpacity * (0.55 + 0.45*sin(aSeed*97.0)); }',
+  fragmentShader: 'varying float vA; uniform vec3 uColor; void main(){ float a = smoothstep(0.5, 0.05, length(gl_PointCoord - 0.5)); gl_FragColor = vec4(uColor, vA * a); }'
+});
+var cloud = new THREE.Points(geo, mat); cloud.frustumCulled = false; scene.add(cloud);
+var halo = makeSprite(texGlow, R*3.1, 0.14, [0.55,0.62,0.72]); scene.add(halo);
+var rim  = makeSprite(texRim,  R*2.02, 0.58); scene.add(rim);
+var core1 = makeSprite(texHot,  R*0.24, 1.00); core1.material.depthTest = false; scene.add(core1);
+var core2 = makeSprite(texGlow, R*0.65, 0.42, [0.78,0.86,1.0]); core2.material.depthTest = false; scene.add(core2);
+var coreSingularity = new THREE.Mesh(
+  new THREE.PlaneGeometry(2.35, 2.35),
+  new THREE.ShaderMaterial({
+    uniforms: { uT: { value: 0 }, uPower: { value: 0 }, uAgg: { value: 0 } },
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false,
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: [
+      'varying vec2 vUv; uniform float uT; uniform float uPower; uniform float uAgg;',
+      'void main(){',
+      '  if (uPower <= 0.01) discard;',
+      '  float r = length(vUv);',
+      '  if (r > 1.0) discard;',
+      '  float a = atan(vUv.y, vUv.x);',
+      '  /* Ослепительная белая сингулярность в центре */',
+      '  float core = exp(-r * 11.0) * 2.2;',
+      '  /* Расширяющаяся ударная волна (shockwave), пробивающая пространство от ядра */',
+      '  float waveR = fract(uT * 0.65);',
+      '  float shock = exp(-pow((r - waveR * 0.92) * 22.0, 2.0)) * (1.0 - waveR) * uAgg * 1.4;',
+      '  /* 14 рваных плазменных стримеров-протуберанцев, бьющих из ядра во все стороны */',
+      '  float flare = pow(max(0.0, sin(a * 7.0 + uT * 4.2) * cos(a * 5.0 - uT * 3.1)), 3.0);',
+      '  float corona = exp(-r * (4.2 - flare * 1.8)) * (0.55 + 0.85 * flare);',
+      '  vec3 cCold = vec3(0.88, 0.94, 1.0);',
+      '  vec3 cCrim = vec3(0.85, 0.02, 0.09);',
+      '  vec3 cGlow = mix(cCold, cCrim, uAgg);',
+      '  vec3 col = cGlow * (corona + shock) + vec3(1.0, 0.97, 0.95) * (core + shock * 0.35);',
+      '  gl_FragColor = vec4(col * uPower, clamp((core + corona + shock) * uPower, 0.0, 1.0));',
+      '}'
+    ].join('\n')
+  })
+);
+scene.add(coreSingularity);
+
+var occluder = new THREE.Mesh(new THREE.SphereGeometry(0.95, 32, 32), new THREE.MeshBasicMaterial({color: 0x000000, colorWrite: false})); occluder.renderOrder = 1;
+scene.add(occluder);
+
+var xRings = [{tilt: 0.52, rad: 1.28, sp: 0.32}, {tilt: -0.52, rad: 1.28, sp: -0.32}].map(function(c){
+  var cnt = 5000, rpos = new Float32Array(cnt*3), angs = new Float32Array(cnt), rads = new Float32Array(cnt), zs = new Float32Array(cnt);
+  for (var j=0; j<cnt; j++){
+    angs[j] = Math.random()*Math.PI*2; rads[j] = c.rad + (Math.random()-0.5)*0.045; zs[j] = (Math.random()-0.5)*0.02;
+  }
+  var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(rpos, 3));
+  var m = new THREE.PointsMaterial({color:0xd4dce6, size:0.016, transparent:true, opacity:0.68, blending:THREE.AdditiveBlending, depthWrite:false, depthTest:true});
+  var pts = new THREE.Points(g, m); pts.rotation.set(1.25, c.tilt, 0);
+  pts.renderOrder = 2; pts.userData = {angs:angs, rads:rads, zs:zs, sp:c.sp, cnt:cnt}; scene.add(pts); return pts;
+});
+
+var SN = 380, spos = new Float32Array(SN*3);
+for (var sb=0; sb<SN; sb++){
+  var su = Math.random()*2-1, sth = Math.random()*Math.PI*2, sr = Math.sqrt(Math.max(0,1-su*su)), sd = 14 + Math.random()*26;
+  spos[sb*3]=sr*Math.cos(sth)*sd; spos[sb*3+1]=sr*Math.sin(sth)*sd; spos[sb*3+2]=su*sd;
+}
+var sgeo = new THREE.BufferGeometry(); sgeo.setAttribute('position', new THREE.BufferAttribute(spos,3));
+scene.add(new THREE.Points(sgeo, new THREE.PointsMaterial({color:0xaec8ea, size:0.08, transparent:true, opacity:0.55})));
+
+var lineCvs = document.getElementById('energy-line'), lctx = lineCvs.getContext('2d');
+function resizeLine(){ lineCvs.width = lineCvs.offsetWidth * (window.devicePixelRatio||1); lineCvs.height = 34 * (window.devicePixelRatio||1); }
+resizeLine(); window.addEventListener('resize', resizeLine);
+var lineMode = 'voice', isSpeaking = false, lineAgg = 0;
+
+function drawEnergyLine(t){
+  var w = lineCvs.width, h = lineCvs.height, cy = h * 0.5;
+  lctx.clearRect(0,0,w,h); lctx.beginPath();
+  var amp = (lineMode === 'voice' && isSpeaking) ? (h * 0.36) : (lineAgg > 0.05 ? h * 0.25 * lineAgg : 0.6);
+  for (var x=0; x<=w; x+=3){
+    var nx = x / w, env = Math.sin(nx * Math.PI); env = env * env;
+    var wave = (lineMode === 'voice' && isSpeaking) ? (Math.sin(nx*26 - t*16)*0.55 + Math.sin(nx*43 + t*21)*0.3 + Math.cos(nx*13 - t*9)*0.25) : (lineAgg > 0.05 ? (Math.random()*2 - 1) : 0);
+    var y = cy + wave * amp * env;
+    if (x===0) lctx.moveTo(x,y); else lctx.lineTo(x,y);
+  }
+  lctx.strokeStyle = lineAgg > 0.2 ? 'rgba(255,110,80,0.9)' : (isSpeaking && lineMode==='voice' ? 'rgba(160,215,255,0.95)' : 'rgba(120,165,220,0.55)');
+  lctx.lineWidth = (isSpeaking && lineMode==='voice') ? 2.2 : 1.4;
+  lctx.shadowBlur = (isSpeaking && lineMode==='voice') ? 14 : 6;
+  lctx.shadowColor = lineAgg > 0.2 ? '#ff5533' : '#7cc4ff';
+  lctx.stroke();
+}
+
+var btnUser = document.getElementById('btn-user'), btnSet = document.getElementById('btn-set'), btnChat = document.getElementById('btn-chat');
+var setPop = document.getElementById('settings-pop'), chatDrawer = document.getElementById('chat-drawer'), chatHist = document.getElementById('chat-hist');
+var mVoice = document.getElementById('m-voice'), mText = document.getElementById('m-text');
+btnSet.onclick = function(){ setPop.style.display = (setPop.style.display==='flex') ? 'none' : 'flex'; chatDrawer.style.display='none'; };
+btnChat.onclick = function(){ chatDrawer.style.display = (chatDrawer.style.display==='flex') ? 'none' : 'flex'; setPop.style.display='none'; chatHist.scrollTop = chatHist.scrollHeight; };
+mVoice.onclick = function(){ lineMode='voice'; mVoice.classList.add('sel'); mText.classList.remove('sel'); };
+mText.onclick  = function(){ lineMode='text';  mText.classList.add('sel');  mVoice.classList.remove('sel'); };
+
+function addHist(role, text){
+  var d = document.createElement('div'); d.className = role === 'user' ? 'msg-u' : 'msg-r';
+  d.innerHTML = '<span>' + (role === 'user' ? (btnUser.textContent || 'ПОЛЬЗОВАТЕЛЬ') : 'РАДА') + '</span>' + text.replace(/</g,'&lt;');
+  chatHist.appendChild(d); chatHist.scrollTop = chatHist.scrollHeight;
+}
+var elDot = document.getElementById('dot'), elAct = document.getElementById('action-text');
+var elEther = document.getElementById('ether'), elEthQ = document.getElementById('ether-q'), elEthA = document.getElementById('ether-a');
+var elChat = document.getElementById('chat'), phase = 'calm', cycle = null, etherTimer = null, typeTimer = null;
+function setStatus(st, text){ elDot.className = st; elAct.textContent = text; }
+
+var ws = null;
+function connectWS(){
+  try { ws = new WebSocket('ws://' + (location.hostname || 'localhost') + ':8000/ws'); } catch(e){ setStatus('', 'ядро не в сети'); return; }
+  ws.onopen = function(){ if (phase==='calm') setStatus('online', 'ожидание'); };
+  ws.onmessage = function(e){
+    var ev; try { ev = JSON.parse(e.data); } catch(err){ return; }
+    if (!cycle) return;
+    if (ev.type === 'status') setStatus('busy', ev.text);
+    else if (ev.type === 'token') cycle.buf += ev.text;
+    else if (ev.type === 'error'){ cycle.buf += '\n[Ошибка] ' + ev.text; cycle.done = true; checkThinkFinish(); }
+    else if (ev.type === 'done'){ cycle.done = true; checkThinkFinish(); }
+  };
+  ws.onclose = function(){ if (phase==='calm') setStatus('', 'ядро не в сети'); setTimeout(connectWS, 2500); };
+  ws.onerror = function(){ try{ ws.close(); }catch(e){} };
+}
+setTimeout(function(){ window.dispatchEvent(new Event('resize')); }, 200);
+setTimeout(function(){ window.dispatchEvent(new Event('resize')); }, 700);
+async function scanP2PAndConnect(){
+  try {
+    if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.RadaP2P) {
+      setStatus('busy', 'поиск p2p узлов...');
+      var res = await window.Capacitor.Plugins.RadaP2P.discover();
+      if (res && res.found && res.host) {
+        try { localStorage.setItem('rada_host', res.host); } catch(e){}
+        if (hostInp) hostInp.value = res.host;
+      }
+    }
+  } catch(e){}
+  connectWS();
+}
+scanP2PAndConnect();
+
+function startCycle(qText, isTest){
+  if (cycle) return;
+  clearTimeout(etherTimer); clearInterval(typeTimer); elEther.classList.remove('show');
+  cycle = { q: qText, buf: '', done: false, start: performance.now(), test: isTest };
+  phase = 'think'; setStatus('busy', isTest ? 'тест: сжатие и выброс ядра' : 'обращение к хосту...');
+  addHist('user', qText);
+  if (isTest){ setTimeout(function(){ if(cycle){ cycle.buf = 'Проверка реакции завершена. Периметр и ядро в норме.'; cycle.done = true; checkThinkFinish(); } }, 500); }
+  else if (ws && ws.readyState === 1){ ws.send(JSON.stringify({text: qText})); }
+  else { cycle.buf = 'Ядро не в сети.'; cycle.done = true; checkThinkFinish(); }
+  setTimeout(checkThinkFinish, 1200);
+}
+function checkThinkFinish(){ if (cycle && phase === 'think' && cycle.done && (performance.now() - cycle.start >= 1200)) beginAnswerPhase(); }
+function beginAnswerPhase(){
+  phase = 'answer'; var ansStart = performance.now(), fullText = cycle.buf.trim() || '...';
+  setStatus('answer', 'формирую ответ'); elEthQ.textContent = cycle.q; elEthA.textContent = ''; elEther.classList.add('show'); isSpeaking = true;
+  var halfLen = Math.ceil(fullText.length / 2), mid = Math.floor(fullText.length / 2), step = 0;
+  var stepMs = Math.max(24, Math.min(55, Math.floor(6200 / Math.max(1, halfLen))));
+  typeTimer = setInterval(function(){
+    if (step <= halfLen){
+      var sIdx = Math.max(0, mid - step), eIdx = Math.min(fullText.length, mid + step + 1);
+      elEthA.textContent = fullText.slice(sIdx, eIdx);
+      step++;
+    } else {
+      clearInterval(typeTimer); isSpeaking = false; addHist('rada', fullText);
+      setTimeout(finishCycle, Math.max(0, 1200 - (performance.now() - ansStart)));
+    }
+  }, stepMs);
+}
+function finishCycle(){ phase = 'calm'; cycle = null; setStatus(ws && ws.readyState === 1 ? 'online' : '', ws && ws.readyState === 1 ? 'ожидание' : 'ядро не в сети'); etherTimer = setTimeout(function(){ elEther.classList.remove('show'); }, 20000); }
+
+document.getElementById('btn-test-agg').onclick = function(){ setPop.style.display='none'; startCycle('[ТЕСТ РЕАКЦИИ]', true); };
+elChat.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ var v = elChat.value.trim(); if (!v || cycle) return; elChat.value = ''; startCycle(v, false); } });
+
+var nameScreen = document.getElementById('name'), nmInput = document.getElementById('nm'), nmGo = document.getElementById('go');
+function enterApp(n){ btnUser.textContent = (n || 'АРХИТЕКТОР').toUpperCase(); nameScreen.style.display='none'; elChat.focus(); }
+btnUser.onclick = function(){ nameScreen.style.display='flex'; nmInput.value = btnUser.textContent; nmInput.focus(); };
+nmGo.onclick = function(){ var v = nmInput.value.trim(); if(!v) return; try{localStorage.setItem('rada_user',v);}catch(e){} enterApp(v); };
+nmInput.addEventListener('keydown', function(e){ if(e.key==='Enter') nmGo.click(); });
+var savedU = ''; try{ savedU = localStorage.getItem('rada_user')||''; }catch(e){}
+if (savedU) enterApp(savedU); else { nameScreen.style.display='flex'; nmInput.focus(); }
+
+var cur = {comp:0, blast:0, spin:1, jit:1, col:[0.74,0.82,1.0], haloCol:[0.55,0.62,0.72], op:0.22};
+var clock = new THREE.Clock(), spinAcc = 0;
+
+function tick(){
+  requestAnimationFrame(tick);
+  var dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  var tComp = 0, tBlast = 0, tSpin = 1.0, tJit = 1.0, tCol = [0.92,0.95,1.0], tHalo = [0.55,0.62,0.72], tOp = 0.68;
+  if (phase === 'think' && cycle){
+    var el = (performance.now() - cycle.start) / 1000;
+    if (el < 1.5){ tComp = 1.0; tBlast = 0.0; tSpin = 6.5; tJit = 3.5; tCol = [0.95,0.88,0.92]; tHalo = [0.55,0.02,0.12]; tOp = 0.48; }
+    else { tComp = 0.22; tBlast = 1.25 + 0.30*Math.sin(t*7.5); tSpin = 6.2; tJit = 4.2; tCol = [0.95,0.88,0.90]; tHalo = [0.78,0.02,0.08]; tOp = 0.62; }
+    lineAgg = Math.min(1, lineAgg + dt*2.5);
+  } else if (phase === 'answer'){
+    tComp = 0.0; tBlast = 0.0; tSpin = 1.4; tJit = 1.3; tCol = [0.88,0.95,1.0]; tHalo = [0.45,0.72,1.0]; tOp = 0.58;
+    lineAgg = Math.max(0, lineAgg - dt*3.0);
+  } else { lineAgg = Math.max(0, lineAgg - dt*2.0); }
+
+  var k = 1 - Math.exp(-dt * 2.6);
+  cur.comp += (tComp - cur.comp)*k; cur.blast += (tBlast - cur.blast)*k; cur.spin += (tSpin - cur.spin)*k; cur.jit += (tJit - cur.jit)*k; cur.op += (tOp - cur.op)*k;
+  for (var c=0;c<3;c++){ cur.col[c] += (tCol[c]-cur.col[c])*k; cur.haloCol[c] += (tHalo[c]-cur.haloCol[c])*k; }
+
+  spinAcc += dt * 0.14 * cur.spin;
+  uni.uTime.value = t; uni.uSpin.value = spinAcc; uni.uCompress.value = cur.comp; uni.uBlast.value = cur.blast;
+  uni.uJitter.value = cur.jit; uni.uOpacity.value = cur.op; uni.uColor.value.setRGB(cur.col[0], cur.col[1], cur.col[2]);
+
+  var sh = 1 - 0.72*cur.comp + 0.55*cur.blast; var sOcc = Math.max(0.01, (1 - 0.85*cur.comp) * (1 - cur.blast)); occluder.scale.set(sOcc, sOcc, sOcc);
+  rim.scale.set(R*2.02*sh, R*2.02*sh, 1);
+  rim.material.opacity = Math.max(0.0, 0.58 * (1.0 - cur.comp * 0.92 - cur.blast * 1.4));
+  halo.scale.set(R*3.1*(1 + cur.blast*0.8), R*3.1*(1 + cur.blast*0.8), 1);
+  halo.material.color.setRGB(cur.haloCol[0], cur.haloCol[1], cur.haloCol[2]);
+  halo.material.opacity = 0.26 + cur.blast*0.28;
+
+  xRings.forEach(function(pts){
+    var u = pts.userData, arr = pts.geometry.attributes.position.array;
+    for (var i=0; i<u.cnt; i++){
+      u.angs[i] += dt * u.sp;
+      arr[i*3] = Math.cos(u.angs[i]) * u.rads[i];
+      arr[i*3+1] = Math.sin(u.angs[i]) * u.rads[i];
+      arr[i*3+2] = u.zs[i];
+    }
+    pts.geometry.attributes.position.needsUpdate = true;
+    var rs = Math.max(0.15, 1.0 - 0.85*cur.comp*(1.0 - cur.blast));
+    pts.scale.set(rs, rs, rs);
+    pts.material.color.setRGB(cur.col[0], cur.col[1], cur.col[2]);
+    pts.material.opacity = Math.max(0.02, 0.28 * (1.0 - cur.comp*0.6 - cur.blast*1.2));
+  });
+
+  var cAlpha = Math.max(0, Math.min(1, cur.comp * 1.15 + cur.blast * 0.95));
+  var cScale = 0.15 + cur.comp * 0.95;
+  core1.scale.set(R*0.26*cScale, R*0.26*cScale, 1);
+  core2.scale.set(R*0.72*cScale, R*0.72*cScale, 1);
+  core1.material.opacity = cAlpha * 0.45; coreSingularity.material.uniforms.uT.value = t; coreSingularity.material.uniforms.uPower.value = cAlpha; coreSingularity.material.uniforms.uAgg.value = cur.blast;
+  core2.material.opacity = cAlpha * 0.85;
+  core2.material.color.setRGB(cur.haloCol[0], cur.haloCol[1], cur.haloCol[2]);
+
+  // drawEnergyLine(t);
+  renderer.render(scene, camera);
+}
+window.camera = camera; scene.add(camera); tick();
+})();
+</script>
+<style>#lore-card{position:fixed;left:50%;bottom:5.5vh;transform:translateX(-50%);width:580px;max-width:90vw;display:none;flex-direction:column;gap:10px;z-index:8;text-align:center;align-items:center;pointer-events:auto;text-shadow:0 0 22px #000,0 0 10px #000;}#lore-tag{font-size:10px;letter-spacing:2.5px;color:#6fa2d8;}#lore-title{font-size:17px;letter-spacing:2px;color:#eef6ff;}#lore-text{font-size:13px;line-height:1.6;color:#b8cde0;}#lore-back{margin-top:6px;background:transparent;border:1px solid rgba(140,185,235,.45);color:#cfe4fa;font:inherit;font-size:11px;letter-spacing:2px;padding:7px 18px;cursor:pointer;}  /* Карточка космических объектов (#lore-card) в едином голографическом стиле HUD */
+  #lore-card{position:fixed;left:50%;transform:translateX(-50%);bottom:5.2vh;width:640px;max-width:90vw;display:none;flex-direction:column;align-items:center;text-align:center;pointer-events:auto;z-index:6;}
+  #lore-tag{display:inline-flex;align-items:center;gap:12px;font-size:11.5px;font-weight:700;letter-spacing:4.6px;text-transform:uppercase;color:#ffe2a6;margin-bottom:8px;text-shadow:0 2px 0 #1f1304,0 0 14px rgba(255,195,85,0.85);}
+  #lore-tag::before,#lore-tag::after{content:"";width:24px;height:1px;background:linear-gradient(90deg,transparent,rgba(255,210,120,0.75),transparent);}
+  #lore-title{font-size:24px;font-weight:700;letter-spacing:3.6px;text-transform:uppercase;background:linear-gradient(180deg,#ffffff 0%,#d8ecff 58%,#89c4ff 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 2px 0 #09182c) drop-shadow(0 0 14px rgba(155,215,255,0.8));margin-bottom:10px;}
+  #lore-text{font-size:15px;font-weight:400;letter-spacing:1.4px;line-height:1.58;color:#dcebf9;text-shadow:0 2px 6px #000,0 0 14px rgba(0,0,0,0.95);margin-bottom:16px;}
+  #lore-back{background:linear-gradient(180deg,rgba(18,32,56,.82) 0%,rgba(6,12,24,.92) 100%);border:1px solid rgba(155,205,255,.42);clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);color:#d8ecff;font-family:"Bahnschrift","Segoe UI",sans-serif;font-size:11.5px;font-weight:700;letter-spacing:3.6px;text-transform:uppercase;padding:8px 24px;cursor:pointer;text-shadow:0 2px 0 #060d18,0 0 12px rgba(145,205,255,.65);transition:all .22s ease;}
+  #lore-back:hover{border-color:#bfe0ff;color:#fff;background:linear-gradient(180deg,rgba(65,130,210,.45) 0%,rgba(22,55,105,.62) 100%);}
+  @media (max-width: 900px) and (orientation: portrait) {
+    #bottom { left: 50% !important; transform: translateX(-50%) !important; width: 92vw !important; min-width: 0 !important; max-width: 92vw !important; bottom: 3.5vh !important; }
+    #energy-line { width: 100% !important; height: 64px !important; }
+    #top-ether-zone { width: 92vw !important; min-width: 0 !important; max-width: 92vw !important; top: 82px !important; }
+    #inwrap { width: 92% !important; max-width: none !important; }
+  }
+</style><div id="lore-card"><div id="lore-tag"></div><div id="lore-title"></div><div id="lore-text"></div><button id="lore-back">← ВЕРНУТЬСЯ К ЯДРУ</button></div><script src="lib/cosmos.js"></script><script>setTimeout(function(){if(document.getElementById("name").style.display!=="flex")document.getElementById("chat").focus();},150);window.addEventListener("focus",function(){if(document.getElementById("name").style.display!=="flex")document.getElementById("chat").focus();});window.addEventListener("keydown",function(e){if(e.ctrlKey||e.altKey||e.metaKey||document.getElementById("name").style.display==="flex")return;var c=document.getElementById("chat");if(document.activeElement!==c&&(e.key.length===1||e.key==="Backspace"))c.focus();},true);</script><script src="lib/staff.js"></script></body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

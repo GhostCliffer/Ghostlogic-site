@@ -45,7 +45,7 @@
     // Синхронизируем центр аккреции с текущим положением ядра в мире
     if (window.scene) {
       window.scene.children.forEach(function(ch){
-        if (ch.type === 'Mesh' && ch.geometry && ch.geometry.type === 'SphereGeometry' && ch.position.lengthSq() > 0.0001) {
+        if (window.RADA_BUS && window.RADA_BUS.coreGroup) { pts.position.copy(window.RADA_BUS.coreGroup.position); } else if (false) {
           pts.position.copy(ch.position);
         }
       });

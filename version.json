@@ -1,1 +1,7 @@
-﻿{"version": 4, "apk_url": "https://ghost-logic.ru"}
+{
+  "version": "2.1.0",
+  "released": "2026-12-20",
+  "notes": "Реальный космос 1:1 (119 626 звёзд HYG + NASA), курсор-чёрная дыра, аккреция ядра и новая иконка",
+  "apk_url": "https://ghost-logic.ru/rada/RADA.apk",
+  "win_url": "https://ghost-logic.ru/rada/"
+}
