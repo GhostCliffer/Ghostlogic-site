@@ -1,5 +1,5 @@
 (function(){
-  if (window._gravGpuV6) return; window._gravGpuV6 = true;
+  if (Boolean(window.Capacitor) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || ('ontouchstart' in window) || navigator.maxTouchPoints > 0 || window._gravCursorOk) return;
 
   var st = document.createElement('style');
   st.textContent = '*, *::before, *::after, input, textarea, button, a { cursor: none !important; }';

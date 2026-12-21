@@ -4,7 +4,7 @@
   if (!isTouch && !isAndroid) return;
 
   var st = document.createElement('style');
-  st.textContent = '#top-left{top:8px!important;left:8px!important;font-size:9px!important;z-index:99980!important}#top-left .tel-wrap,#tele-wind-bar,.tel-box,#btn-chat,#chat-drawer{display:none!important}#top-right{top:8px!important;right:8px!important;display:flex!important;gap:4px!important;z-index:99980!important}#top-right .top-btn{padding:4px 8px!important;font-size:9px!important}#apk-easter-bar{position:fixed;top:34px;left:8px;right:8px;z-index:99995;display:flex;flex-wrap:nowrap;overflow-x:auto;gap:5px;scrollbar-width:none;pointer-events:auto!important}#apk-easter-bar::-webkit-scrollbar{display:none}#apk-easter-bar button{flex:0 0 auto;background:rgba(8,18,34,0.88);border:1px solid rgba(110,243,255,0.45);color:#dff6ff;padding:5px 10px;font-size:9px;letter-spacing:1px;cursor:pointer;white-space:nowrap;pointer-events:auto!important;touch-action:manipulation}#apk-easter-bar button.easter-btn{border-color:rgba(255,214,143,0.65);color:#ffd68f}#top-ether-zone{top:66px!important;width:84vw!important;max-width:84vw!important;pointer-events:none!important}#ether-a{font-size:14px!important;line-height:1.4!important;max-height:22vh!important}';
+  st.textContent = '#top-left{top:8px!important;left:8px!important;font-size:9px!important;z-index:99980!important}#top-left .tel-wrap,#tele-wind-bar,.tel-box,#btn-chat,#chat-drawer{display:none!important}#top-right{top:8px!important;right:8px!important;display:flex!important;gap:4px!important;z-index:99980!important}#top-right .top-btn{padding:4px 8px!important;font-size:9px!important}#apk-easter-bar{position:fixed;top:34px;left:8px;right:8px;z-index:99995;display:flex;flex-wrap:nowrap;overflow-x:auto;gap:5px;scrollbar-width:none;pointer-events:auto!important}#apk-easter-bar::-webkit-scrollbar{display:none}#apk-easter-bar button{flex:0 0 auto;background:rgba(8,18,34,0.88);border:1px solid rgba(110,243,255,0.45);color:#dff6ff;padding:5px 10px;font-size:9px;letter-spacing:1px;cursor:pointer;white-space:nowrap;pointer-events:auto!important;touch-action:manipulation}#apk-easter-bar button.easter-btn{border-color:rgba(255,214,143,0.65);color:#ffd68f}#top-ether-zone{top:66px!important;width:82vw!important;max-width:82vw!important;min-height:38px!important;pointer-events:auto!important;cursor:text!important;border-bottom:1px solid rgba(110,243,255,0.28)!important;padding-bottom:6px!important}#ether-a{font-size:14px!important;line-height:1.4!important;max-height:24vh!important}';
   document.head.appendChild(st);
 
   function lockCanvas(){ document.querySelectorAll('canvas').forEach(function(c){ c.style.pointerEvents = 'none'; }); }
@@ -13,7 +13,7 @@
   var nativeMap = {};
   setTimeout(function(){
     document.querySelectorAll('button').forEach(function(b){
-      if (b.closest('#apk-easter-bar') || b.closest('#top-right') || b.closest('#mobile-quick-bar')) return;
+      if (b.closest('#apk-easter-bar') || b.closest('#top-right') || b.closest('#top-ether-zone')) return;
       var txt = (b.textContent || '').trim().toUpperCase();
       if (['ЯДРО','ЗЕМЛЯ','ЛУНА','МАРС','САТУРН','СОЛНЦЕ','МЛЕЧНЫЙ ПУТЬ','СКРЫТЬ HUD','TON 618','3C 273','РИГЕЛЬ','OJ 287'].indexOf(txt) !== -1) { nativeMap[txt] = b; b.style.display = 'none'; }
     });
@@ -31,7 +31,7 @@
   };
 
   var mLoreBox = document.createElement('div');
-  mLoreBox.style.cssText = 'position:fixed;bottom:52px;left:50%;transform:translateX(-50%);z-index:99992;width:540px;max-width:90vw;padding:10px 16px;border:1px solid rgba(110,243,255,0.45);background:rgba(5,12,24,0.88);backdrop-filter:blur(6px);color:#e6f6ff;font-size:11px;line-height:1.45;text-align:center;display:none;pointer-events:auto;';
+  mLoreBox.style.cssText = 'position:fixed;bottom:14vh;left:50%;transform:translateX(-50%);z-index:99992;width:540px;max-width:90vw;padding:10px 16px;border:1px solid rgba(110,243,255,0.45);background:rgba(5,12,24,0.88);backdrop-filter:blur(6px);color:#e6f6ff;font-size:11px;line-height:1.45;text-align:center;display:none;pointer-events:auto;';
   document.body.appendChild(mLoreBox);
 
   function showBaseLore(id){
@@ -50,18 +50,37 @@
   });
   document.body.appendChild(nav);
 
-  var mBar = document.createElement('div'); mBar.id = 'mobile-quick-bar';
-  mBar.style.cssText = 'position:fixed;bottom:8px;left:50%;transform:translateX(-50%);width:540px;max-width:92vw;z-index:99994;display:flex;gap:6px;align-items:center;background:rgba(5,12,24,0.86);border:1px solid rgba(110,243,255,0.45);padding:4px 8px;backdrop-filter:blur(6px);pointer-events:auto;';
-  mBar.innerHTML = '<input id="mob-q-in" type="text" autocomplete="off" placeholder="Написать РАДЕ..." style="flex:1;background:transparent;border:none;outline:none;color:#e6f6ff;font-size:13px;padding:3px 6px;" /><button id="mob-q-send" type="button" style="background:rgba(110,243,255,0.2);border:1px solid rgba(110,243,255,0.6);color:#6ef3ff;padding:4px 12px;font-size:12px;font-weight:700;cursor:pointer;">➤</button>';
-  document.body.appendChild(mBar);
+  // Ввод текста и вызов клавиатуры — строго по нажатию на верхнюю полосу эфира (#top-ether-zone)
+  var ethZone = document.getElementById('top-ether-zone');
+  var ethInputWrap = document.createElement('div');
+  ethInputWrap.style.cssText = 'display:none;justify-content:center;align-items:center;gap:6px;margin-top:4px;pointer-events:auto;';
+  ethInputWrap.innerHTML = '<input id="eth-mob-in" type="text" autocomplete="off" placeholder="Введите запрос..." style="width:64vw;max-width:460px;background:rgba(6,16,32,0.92);border:1px solid rgba(110,243,255,0.6);color:#e6f6ff;font-size:13px;padding:5px 10px;outline:none;text-align:center;" /><button id="eth-mob-send" type="button" style="background:rgba(110,243,255,0.22);border:1px solid rgba(110,243,255,0.65);color:#6ef3ff;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer;">➤</button>';
+  if (ethZone) {
+    ethZone.appendChild(ethInputWrap);
+    function openEtherInput(e){
+      if (e && (e.target.id === 'eth-mob-in' || e.target.id === 'eth-mob-send')) return;
+      ethInputWrap.style.display = 'flex';
+      var inp = document.getElementById('eth-mob-in');
+      if (inp) setTimeout(function(){ inp.focus(); }, 30);
+    }
+    ethZone.addEventListener('click', openEtherInput);
+    ethZone.addEventListener('touchend', openEtherInput);
+  }
 
   var lastTs = 0;
-  function sendMobileMsg(e){
+  function sendEthMsg(e){
     if (e){e.preventDefault();e.stopPropagation();} if (Date.now()-lastTs<350) return; lastTs=Date.now();
-    var inp = document.getElementById('mob-q-in'); var txt = (inp && inp.value || '').trim(); if (!txt) return;
-    inp.value = ''; inp.blur(); if (typeof window.startCycle === 'function') window.startCycle(txt, false);
+    var inp = document.getElementById('eth-mob-in'); var txt = (inp && inp.value || '').trim();
+    ethInputWrap.style.display = 'none';
+    if (!txt) return;
+    inp.value = ''; inp.blur();
+    if (typeof window.startCycle === 'function') window.startCycle(txt, false);
   }
-  document.getElementById('mob-q-send').addEventListener('click', sendMobileMsg);
-  document.getElementById('mob-q-send').addEventListener('touchend', sendMobileMsg);
-  document.getElementById('mob-q-in').addEventListener('keydown', function(e){ if (e.key === 'Enter') sendMobileMsg(e); });
+  var sBtn = document.getElementById('eth-mob-send');
+  if (sBtn) { sBtn.addEventListener('click', sendEthMsg); sBtn.addEventListener('touchend', sendEthMsg); }
+  var eInp = document.getElementById('eth-mob-in');
+  if (eInp) {
+    eInp.addEventListener('keydown', function(e){ if (e.key === 'Enter') sendEthMsg(e); });
+    eInp.addEventListener('blur', function(){ setTimeout(function(){ if (!eInp.value.trim()) ethInputWrap.style.display = 'none'; }, 180); });
+  }
 })();

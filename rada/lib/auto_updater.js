@@ -1,6 +1,6 @@
 (function(){
   if (window._radaUpdaterOk) return; window._radaUpdaterOk = true;
-  window.RADA_CLIENT_VERSION = '2.5.0';
+  window.RADA_CLIENT_VERSION = '2.6.0';
 
   function verToNum(v){
     var p = String(v || '0').replace(/[^0-9.]/g, '').split('.');
