@@ -2,7 +2,7 @@
   if (Boolean(window.Capacitor) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || ('ontouchstart' in window) || navigator.maxTouchPoints > 0 || window._gravCursorOk) return;
 
   var st = document.createElement('style');
-  st.textContent = '*, *::before, *::after, input, textarea, button, a { cursor: none !important; }';
+  st.textContent = 'html, body, canvas, *, *::before, *::after, input, textarea, button, a { cursor: none !important; }';
   document.head.appendChild(st);
 
   var ov = document.createElement('canvas');
