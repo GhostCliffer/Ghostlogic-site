@@ -29,7 +29,7 @@ setPassThrough(true);
 [hit, hud].forEach(el => { el.addEventListener('mouseenter', () => setPassThrough(false)); el.addEventListener('mouseleave', () => { if (!dragging) setPassThrough(true); }); });
 let dragging = false, startX = 0, startY = 0, moved = false;
 hit.addEventListener('mousedown', (e) => { dragging = true; moved = false; startX = e.screenX; startY = e.screenY; setPassThrough(false); });
-window.addEventListener('mousemove', (e) => { if (!dragging) return; const dx = e.screenX - startX, dy = e.screenY - startY; if (Math.abs(dx) > 2 || Math.abs(dy) > 2) moved = true; startX = e.screenX; startY = e.screenY; if (window.radaDesktop) window.radaDesktop.moveSphere(dx, dy); });
+window.addEventListener('mousemove', (e) => { if (!dragging) return; const dx = e.screenX - startX, dy = e.screenY - startY; if (Math.abs(dx) > 2 || Math.abs(dy) > 2) moved = true; startX = e.screenX; startY = e.screenY; if (window.radaDesktop) sx = Math.max(120, Math.min(window.innerWidth - 120, sx + dx)); sy = Math.max(120, Math.min(window.innerHeight - 120, sy + dy)); applySphereXY(sx, sy); });
 window.addEventListener('mouseup', () => { dragging = false; });
 hit.addEventListener('click', () => { if (moved) return; hud.style.display = (hud.style.display === 'none' || !hud.style.display) ? 'block' : 'none'; if (window.radaDesktop) window.radaDesktop.setBarOpen(false); if (hud.style.display === 'block') setTimeout(() => inEl.focus(), 30); });
 hit.addEventListener('dblclick', () => { if (window.radaDesktop) window.radaDesktop.expandCosmos(); });
@@ -43,7 +43,7 @@ function applyEvadeState(){
 }
 applyEvadeState();
 document.getElementById('btn-set-ov').onclick = function(){ var b = document.getElementById('ov-set-box'); b.style.display = (b.style.display === 'none') ? 'flex' : 'none'; };
-evBtn.onclick = function(){ evadeOn = !evadeOn; try { localStorage.setItem('rada_evade_mode', evadeOn ? '1' : '0'); } catch(e){} applyEvadeState(); };
+evBtn.onclick = function(){ evadeOn = !evadeOn; if (evadeOn) { vx = 16; vy = 10; } try { localStorage.setItem('rada_evade_mode', evadeOn ? '1' : '0'); } catch(e){} applyEvadeState(); };
 document.getElementById('btn-hide-bar').onclick = () => { hud.style.display = 'none'; if (window.radaDesktop) window.radaDesktop.setBarOpen(false); setPassThrough(true); };
 if (window.radaDesktop && window.radaDesktop.onSummon) {
   window.radaDesktop.onSummon(function(){ hud.style.display = 'block'; setPassThrough(false); setTimeout(function(){ inEl.focus(); }, 40); });
@@ -132,7 +132,46 @@ applySphereXY(260, 240);
 if (window.radaDesktop && window.radaDesktop.onPos) {
   window.radaDesktop.onPos(function(p){ applySphereXY(p.x, p.y); });
 }
+var sx = 280, sy = 250, vx = 0, vy = 0, inputFocused = false;
+inEl.addEventListener('focus', function(){ inputFocused = true; vx = 0; vy = 0; });
+inEl.addEventListener('blur', function(){ inputFocused = false; });
+
+function stepEvadePhysics(){
+  if (!evadeOn || inputFocused) { vx *= 0.75; vy *= 0.75; return; }
+  if (!window.radaDesktop || !window.radaDesktop.getCursor) return;
+  var cur = window.radaDesktop.getCursor();
+  if (!cur) return;
+  var dx = sx - cur.x, dy = sy - cur.y;
+  var dist = Math.hypot(dx, dy);
+  var W = window.innerWidth, H = window.innerHeight;
+  if (dist < 340 && dist > 1) {
+    var ratio = (340 - dist) / 340;
+    var force = (0.45 + ratio * ratio) * 18.5;
+    var cx = W * 0.5, cy = H * 0.5;
+    var cLen = Math.max(1, Math.hypot(cx - sx, cy - sy));
+    var toCX = (cx - sx) / cLen, toCY = (cy - sy) / cLen;
+    var edgeProx = Math.max(
+      Math.max(0, (240 - sx) / 240),
+      Math.max(0, (sx - (W - 240)) / 240),
+      Math.max(0, (220 - sy) / 220),
+      Math.max(0, (sy - (H - 220)) / 220)
+    );
+    vx += (dx / dist) * force * (1 - edgeProx * 0.65) + toCX * force * (0.35 + edgeProx * 1.4);
+    vy += (dy / dist) * force * (1 - edgeProx * 0.65) + toCY * force * (0.35 + edgeProx * 1.4);
+  }
+  vx *= 0.90; vy *= 0.90;
+  if (Math.abs(vx) > 0.2 || Math.abs(vy) > 0.2) {
+    sx += vx; sy += vy;
+    var pad = 135;
+    if (sx < pad) { sx = pad; vx = Math.abs(vx) * 0.6 + 5; }
+    if (sx > W - pad) { sx = W - pad; vx = -Math.abs(vx) * 0.6 - 5; }
+    if (sy < pad) { sy = pad; vy = Math.abs(vy) * 0.6 + 5; }
+    if (sy > H - pad) { sy = H - pad; vy = -Math.abs(vy) * 0.6 - 5; }
+    applySphereXY(sx, sy);
+  }
+}
 requestAnimationFrame(tick);
+  stepEvadePhysics();
   var dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
   var tComp = 0, tBlast = 0, tSpin = 1.0, tJit = 1.0, tCol = [0.92,0.95,1.0], tHalo = [0.55,0.62,0.72], tOp = 0.68, tSingP = 0.0, tSingA = 0.0;
   if (phase === 'think' && cycle){
@@ -179,6 +218,44 @@ function applySphereXY(cx, cy){
 applySphereXY(260, 240);
 if (window.radaDesktop && window.radaDesktop.onPos) {
   window.radaDesktop.onPos(function(p){ applySphereXY(p.x, p.y); });
+}
+var sx = 280, sy = 250, vx = 0, vy = 0, inputFocused = false;
+inEl.addEventListener('focus', function(){ inputFocused = true; vx = 0; vy = 0; });
+inEl.addEventListener('blur', function(){ inputFocused = false; });
+
+function stepEvadePhysics(){
+  if (!evadeOn || inputFocused) { vx *= 0.75; vy *= 0.75; return; }
+  if (!window.radaDesktop || !window.radaDesktop.getCursor) return;
+  var cur = window.radaDesktop.getCursor();
+  if (!cur) return;
+  var dx = sx - cur.x, dy = sy - cur.y;
+  var dist = Math.hypot(dx, dy);
+  var W = window.innerWidth, H = window.innerHeight;
+  if (dist < 340 && dist > 1) {
+    var ratio = (340 - dist) / 340;
+    var force = (0.45 + ratio * ratio) * 18.5;
+    var cx = W * 0.5, cy = H * 0.5;
+    var cLen = Math.max(1, Math.hypot(cx - sx, cy - sy));
+    var toCX = (cx - sx) / cLen, toCY = (cy - sy) / cLen;
+    var edgeProx = Math.max(
+      Math.max(0, (240 - sx) / 240),
+      Math.max(0, (sx - (W - 240)) / 240),
+      Math.max(0, (220 - sy) / 220),
+      Math.max(0, (sy - (H - 220)) / 220)
+    );
+    vx += (dx / dist) * force * (1 - edgeProx * 0.65) + toCX * force * (0.35 + edgeProx * 1.4);
+    vy += (dy / dist) * force * (1 - edgeProx * 0.65) + toCY * force * (0.35 + edgeProx * 1.4);
+  }
+  vx *= 0.90; vy *= 0.90;
+  if (Math.abs(vx) > 0.2 || Math.abs(vy) > 0.2) {
+    sx += vx; sy += vy;
+    var pad = 135;
+    if (sx < pad) { sx = pad; vx = Math.abs(vx) * 0.6 + 5; }
+    if (sx > W - pad) { sx = W - pad; vx = -Math.abs(vx) * 0.6 - 5; }
+    if (sy < pad) { sy = pad; vy = Math.abs(vy) * 0.6 + 5; }
+    if (sy > H - pad) { sy = H - pad; vy = -Math.abs(vy) * 0.6 - 5; }
+    applySphereXY(sx, sy);
+  }
 }
 requestAnimationFrame(tick);
 
