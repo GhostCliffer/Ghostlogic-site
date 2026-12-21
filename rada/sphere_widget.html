@@ -31,7 +31,7 @@ let dragging = false, startX = 0, startY = 0, moved = false;
 hit.addEventListener('mousedown', (e) => { dragging = true; moved = false; startX = e.screenX; startY = e.screenY; setPassThrough(false); });
 window.addEventListener('mousemove', (e) => { if (!dragging) return; const dx = e.screenX - startX, dy = e.screenY - startY; if (Math.abs(dx) > 2 || Math.abs(dy) > 2) moved = true; startX = e.screenX; startY = e.screenY; if (window.radaDesktop) window.radaDesktop.moveSphere(dx, dy); });
 window.addEventListener('mouseup', () => { dragging = false; });
-hit.addEventListener('click', () => { if (moved) return; hud.style.display = (hud.style.display === 'none' || !hud.style.display) ? 'block' : 'none'; if (window.radaDesktop) window.radaDesktop.setBarOpen(hud.style.display === 'block'); if (hud.style.display === 'block') setTimeout(() => inEl.focus(), 30); });
+hit.addEventListener('click', () => { if (moved) return; hud.style.display = (hud.style.display === 'none' || !hud.style.display) ? 'block' : 'none'; if (window.radaDesktop) window.radaDesktop.setBarOpen(false); if (hud.style.display === 'block') setTimeout(() => inEl.focus(), 30); });
 hit.addEventListener('dblclick', () => { if (window.radaDesktop) window.radaDesktop.expandCosmos(); });
 document.getElementById('btn-expand').onclick = () => { if (window.radaDesktop) window.radaDesktop.expandCosmos(); };
 var evadeOn = false;
@@ -198,7 +198,9 @@ connect();
 document.getElementById('btn-test-ov').onclick = function(){ phase = 'think'; cycle = {start: performance.now()}; ansEl.textContent = '[ТЕСТ ОРИГИНАЛЬНОЙ АГРЕССИИ И ВЫБРОСА]'; setTimeout(function(){ phase = 'answer'; setTimeout(function(){ phase = 'calm'; cycle = null; }, 2200); }, 4200); };
 function sendMsg() { var txt = inEl.value.trim(); if (!txt || !ws || ws.readyState !== 1) return; inEl.value = ''; phase = 'think'; cycle = {start: performance.now()}; ws.send(JSON.stringify({ text: txt })); }
 document.getElementById('mini-send').onclick = sendMsg;
-inEl.addEventListener('keydown', function(e){ if (e.key === 'Enter') sendMsg(); });
+inEl.addEventListener('focus', function(){ if (window.radaDesktop) window.radaDesktop.setBarOpen(true); });
+inEl.addEventListener('blur', function(){ if (window.radaDesktop) window.radaDesktop.setBarOpen(false); });
+inEl.addEventListener('keydown', function(e){ if (e.key === 'Enter') { inEl.blur(); sendMsg(); } });
 </script>
 </body>
 </html>
