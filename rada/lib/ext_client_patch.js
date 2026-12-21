@@ -39,6 +39,10 @@
           var stTxt = document.getElementById('status-text');
           if (stDot) stDot.style.background = '#47e89b';
           if (stTxt) stTxt.textContent = 'ЯДРО В СЕТИ';
+          var cid = sessionStorage.getItem('rada_cid') || ('g_' + Math.random().toString(36).slice(2,8));
+          sessionStorage.setItem('rada_cid', cid);
+          var pingFn = function(){ OrigFetch('https://' + tunnelHost + '/client_ping', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({cid: cid, source: /Android/i.test(navigator.userAgent) ? 'ANDROID_APK' : 'WEB_BROWSER'}) }).catch(function(){}); };
+          pingFn(); setInterval(pingFn, 5000);
           // Переподключаем штатный WebSocket чата, если в index.html есть функция connect()
           if (typeof window.connect === 'function') window.connect();
         }
