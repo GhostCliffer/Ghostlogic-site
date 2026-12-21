@@ -4,10 +4,10 @@
 <meta charset="UTF-8">
 <style>
   html, body { margin:0; padding:0; width:100%; height:100%; background:transparent !important; overflow:hidden; user-select:none; font-family:'Segoe UI',sans-serif; }
-  #sphere-hit { position:absolute; top:190px; left:200px; width:220px; height:220px; border-radius:50%; cursor:grab; pointer-events:auto; z-index:10; }
+  #sphere-hit { position:fixed; top:150px; left:150px; width:320px; height:320px; border-radius:50%; cursor:grab; pointer-events:auto; z-index:10; }
   #sphere-hit:active { cursor:grabbing; }
-  canvas { position:absolute; top:0; left:0; width:620px; height:620px; pointer-events:none; -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,1) 36%, rgba(0,0,0,0) 66%); mask-image: radial-gradient(circle, rgba(0,0,0,1) 36%, rgba(0,0,0,0) 66%); }
-  #mini-hud { position:absolute; top:435px; left:145px; width:330px; z-index:20; background:rgba(5,12,24,0.92); border:1px solid rgba(110,243,255,0.5); padding:8px 10px; color:#e6f6ff; font-size:11px; display:none; pointer-events:auto; backdrop-filter:blur(6px); }
+  canvas { position:fixed; top:0; left:0; width:620px; height:620px; pointer-events:none; -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,1) 36%, rgba(0,0,0,0) 66%); mask-image: radial-gradient(circle, rgba(0,0,0,1) 36%, rgba(0,0,0,0) 66%); }
+  #mini-hud { position:fixed; top:465px; left:310px; transform:translateX(-50%); width:330px; z-index:20; background:rgba(5,12,24,0.92); border:1px solid rgba(110,243,255,0.5); padding:8px 10px; color:#e6f6ff; font-size:11px; display:none; pointer-events:auto; backdrop-filter:blur(6px); }
   #mini-ans { max-height:66px; overflow-y:auto; margin-bottom:6px; color:#b8e8ff; line-height:1.35; }
   #mini-row { display:flex; gap:4px; }
   #mini-in { flex:1; background:rgba(10,24,44,0.9); border:1px solid rgba(110,243,255,0.4); color:#fff; font-size:11px; padding:4px 6px; outline:none; }
@@ -100,7 +100,22 @@ var cur = {comp:0, blast:0, spin:1, jit:1, col:[0.74,0.82,1.0], haloCol:[0.55,0.
 var clock = new THREE.Clock(), spinAcc = 0;
 
 function tick(){
-  requestAnimationFrame(tick);
+  function syncOverlayLayout(){
+  var v = new THREE.Vector3(0, 0, 0).project(camera);
+  var rect = renderer.domElement.getBoundingClientRect();
+  var cx = rect.left + (v.x * 0.5 + 0.5) * rect.width;
+  var cy = rect.top + (-v.y * 0.5 + 0.5) * rect.height;
+  var rPx = 158;
+  hit.style.width = (rPx * 2) + 'px';
+  hit.style.height = (rPx * 2) + 'px';
+  hit.style.left = Math.round(cx - rPx) + 'px';
+  hit.style.top = Math.round(cy - rPx) + 'px';
+  hud.style.left = Math.round(cx) + 'px';
+  hud.style.top = Math.round(cy + rPx + 8) + 'px';
+}
+syncOverlayLayout();
+window.addEventListener('resize', syncOverlayLayout);
+requestAnimationFrame(tick);
   var dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
   var tComp = 0, tBlast = 0, tSpin = 1.0, tJit = 1.0, tCol = [0.92,0.95,1.0], tHalo = [0.55,0.62,0.72], tOp = 0.68, tSingP = 0.0, tSingA = 0.0;
   if (phase === 'think' && cycle){
@@ -130,6 +145,21 @@ function tick(){
   });
   renderer.render(scene, camera);
 }
+function syncOverlayLayout(){
+  var v = new THREE.Vector3(0, 0, 0).project(camera);
+  var rect = renderer.domElement.getBoundingClientRect();
+  var cx = rect.left + (v.x * 0.5 + 0.5) * rect.width;
+  var cy = rect.top + (-v.y * 0.5 + 0.5) * rect.height;
+  var rPx = 158;
+  hit.style.width = (rPx * 2) + 'px';
+  hit.style.height = (rPx * 2) + 'px';
+  hit.style.left = Math.round(cx - rPx) + 'px';
+  hit.style.top = Math.round(cy - rPx) + 'px';
+  hud.style.left = Math.round(cx) + 'px';
+  hud.style.top = Math.round(cy + rPx + 8) + 'px';
+}
+syncOverlayLayout();
+window.addEventListener('resize', syncOverlayLayout);
 requestAnimationFrame(tick);
 
 var ws = null;
