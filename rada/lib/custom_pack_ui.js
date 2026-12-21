@@ -46,7 +46,7 @@
     if (g.style.display === 'block' && g.dataset.k === kind) { g.style.display = 'none'; return; }
     g.dataset.k = kind; g.style.display = 'block';
     g.innerHTML = (kind === 'cursor')
-      ? '<b style="color:#ffd68f;">Варианты установки курсора:</b><br>• <b>В GUI:</b> применяет курсор только внутри окна РАДЫ.<br>• <b>ВЕЗДЕ:</b> ставит курсор системным на весь Windows (при запуске и в системе).<br>• <b>СКАЧАТЬ:</b> сохраняет .ani / .cur для ручной установки (Панель управления → Мышь → Указатели).'
+      ? '<b style="color:#ffd68f;">Варианты установки курсора:</b><br>• <b>В GUI:</b> применяет курсор только внутри окна РАДЫ.<br>• <b>СКАЧАТЬ:</b> сохрани файл, затем правый клик по нему → «Установить как указатель мыши» — Windows применит его системе навсегда.'
       : '<b style="color:#ffd68f;">Установка на телефон:</b><br>1. Нажми <b>«СКАЧАТЬ»</b> — файл загрузится в «Загрузки».<br>2. Открой через проводник или примени в настройках экрана/звука.';
   }
 
@@ -81,18 +81,7 @@
         };
         btns.appendChild(bGui);
 
-        var bSys = document.createElement('button');
-        bSys.className = 'mode-btn';
-        bSys.style.cssText = 'padding:5px 8px;font-size:9.5px;color:#47e89b;border-color:rgba(71,232,155,0.55);';
-        bSys.textContent = 'ВЕЗДЕ';
-        bSys.onclick = function(){
-          bSys.textContent = '...';
-          fetch(localBase + '/api/custom_pack/apply', {
-            method: 'POST', headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({ action: 'apply', filename: item.filename })
-          }).then(function(){ bSys.textContent = 'АКТИВЕН'; setTimeout(function(){ bSys.textContent = 'ВЕЗДЕ'; }, 1600); });
-        };
-        btns.appendChild(bSys);
+        
       }
 
       var aDl = document.createElement('a');

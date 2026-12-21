@@ -11,22 +11,44 @@
   bhEl.style.cssText = 'position:fixed;top:0;left:0;width:48px;height:48px;margin-left:-24px;margin-top:-24px;border-radius:50%;pointer-events:none;z-index:999999;will-change:transform;background:radial-gradient(circle, #000 0%, #000 28%, rgba(255,225,165,0.95) 37%, rgba(115,205,255,0.42) 56%, rgba(115,205,255,0) 74%);box-shadow:0 0 12px rgba(115,205,255,0.25);';
   document.body.appendChild(bhEl);
 
-  window.setRadaGuiCursor = function(mode, customKind){
-    if (mode === 'custom' && customKind) {
-      bhEl.style.display = 'block';
-      if (customKind === 'quasar') { bhEl.style.background = 'radial-gradient(circle, #000 0%, #000 16%, rgba(255,200,100,0.95) 26%, rgba(255,160,60,0.7) 40%, rgba(255,100,40,0.3) 56%, rgba(115,205,255,0) 78%)'; bhEl.style.boxShadow = '0 0 18px rgba(255,160,60,0.5)'; } else { bhEl.style.background = 'radial-gradient(circle, #000 0%, #000 28%, rgba(255,225,165,0.95) 37%, rgba(115,205,255,0.42) 56%, rgba(115,205,255,0) 74%)'; bhEl.style.boxShadow = '0 0 12px rgba(115,205,255,0.25)'; }
-bhEl.style.display = 'block';
-      try { localStorage.setItem('rada_gui_cur_mode', 'custom'); localStorage.setItem('rada_gui_cur_kind', customKind); } catch(e){}
-    } else {
-      bhEl.style.display = 'block';
-      st.textContent = 'html, body, canvas, *, *::before, *::after { cursor: none !important; }';
-      try { localStorage.removeItem('rada_gui_cur_mode'); localStorage.removeItem('rada_gui_cur_kind'); } catch(e){}
-    }
-  };
-
-  var savedMode = '', savedUrl = '';
-  try { savedMode = localStorage.getItem('rada_gui_cur_mode') || ''; savedUrl = localStorage.getItem('rada_gui_cur_kind') || ''; } catch(e){}
-  window.setRadaGuiCursor(savedMode, savedUrl);
+  var curImg = document.createElement('img');
+curImg.style.cssText = 'display:none;width:100%;height:100%;pointer-events:none;';
+var curTimer = null;
+window.setRadaGuiCursor = function(mode, kind){
+if (curTimer) { clearInterval(curTimer); curTimer = null; }
+if (mode === 'custom' && kind) {
+st.textContent = 'html, body, canvas, *, *::before, *::after, input, textarea, button, a, select { cursor: url("blank.cur") 0 0, none !important; }';
+var dir = kind === 'quasar' ? 'assets/gui_cursor/quasar/' : 'assets/gui_cursor/blackhole/';
+var nf = kind === 'quasar' ? 24 : 1;
+var sz = kind === 'quasar' ? 112 : 52;
+bhEl.style.background = 'none';
+bhEl.style.boxShadow = 'none';
+bhEl.style.width = sz + 'px';
+bhEl.style.height = sz + 'px';
+bhEl.style.marginLeft = (-sz/2) + 'px';
+bhEl.style.marginTop = (-sz/2) + 'px';
+if (curImg.parentNode !== bhEl) bhEl.appendChild(curImg);
+curImg.style.display = 'block';
+var fi = 0;
+function showFrame(){ curImg.src = dir + 'f' + ('0' + fi).slice(-2) + '.png'; }
+showFrame();
+if (nf > 1) curTimer = setInterval(function(){ fi = (fi + 1) % nf; showFrame(); }, 45);
+try { localStorage.setItem('rada_gui_cur_kind', kind); } catch(e){}
+} else {
+curImg.style.display = 'none';
+bhEl.style.width = '48px';
+bhEl.style.height = '48px';
+bhEl.style.marginLeft = '-24px';
+bhEl.style.marginTop = '-24px';
+bhEl.style.background = 'radial-gradient(circle, #000 0%, #000 28%, rgba(255,225,165,0.95) 37%, rgba(115,205,255,0.42) 56%, rgba(115,205,255,0) 74%)';
+bhEl.style.boxShadow = '0 0 12px rgba(115,205,255,0.25)';
+st.textContent = 'html, body, canvas, *, *::before, *::after, input, textarea, button, a, select { cursor: url("blank.cur") 0 0, none !important; }';
+try { localStorage.removeItem('rada_gui_cur_kind'); } catch(e){}
+}
+};
+var savedKind = '';
+try { savedKind = localStorage.getItem('rada_gui_cur_kind') || ''; } catch(e){}
+window.setRadaGuiCursor(savedKind ? 'custom' : 'default', savedKind);
 
   window._bhNdc = new THREE.Vector2(0, 0);
   window._bhAsp = innerWidth / Math.max(1, innerHeight);
