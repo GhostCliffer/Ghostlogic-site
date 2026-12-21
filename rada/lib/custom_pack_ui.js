@@ -116,7 +116,7 @@
     fetch(getApiBase() + '/api/custom_pack', { cache: 'no-store' })
       .then(function(r){ return r.json(); })
       .then(function(d){ packData = d || { pc: [], mobile: [] }; renderList(); })
-      .catch(function(){ listEl.innerHTML = '<div style="text-align:center;color:#ff8c9a;padding:20px;">Не удалось загрузить список паков.</div>'; });
+      .catch(function(){ setTimeout(loadPack, 1200); });
   }
 
   openBtn.onclick = function(){ setPop.style.display = 'none'; modal.style.display = 'flex'; loadPack(); };
