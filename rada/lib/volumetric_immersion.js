@@ -107,7 +107,7 @@
     var worldShift = new THREE.Vector3(0, 0, 0);
     if (window.scene) {
       window.scene.children.forEach(function(ch){
-        if (ch.type === 'Group' && ch.children.length > 5 && ch.position.lengthSq() > 0.0001) {
+        if (window.RADA_BUS && window.RADA_BUS.coreGroup) { worldShift.copy(window.RADA_BUS.coreGroup.position); } else if (false) {
           worldShift.copy(ch.position);
         }
       });

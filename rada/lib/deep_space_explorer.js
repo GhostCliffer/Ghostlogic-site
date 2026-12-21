@@ -69,9 +69,11 @@
   function tickDS(){
     var now = performance.now(), dt = Math.min(0.05,(now-pt)*0.001); pt = now;
     if (!coreVis){ for(var i=0;i<sCore.length;i++) sCore[i].visible=false; for(var j=0;j<sCam.length;j++) sCam[j].visible=false; }
-    if (!window._isWarping){
-      camC.lerp(camT, Math.min(1,dt*6.5)); sg.position.set(-camC.x,-camC.y,-(camC.z-bz));
+    if (!window._isWarping && window.camera) {
+      camC.lerp(camT, Math.min(1,dt*6.5));
+      sg.position.set(-camC.x,-camC.y,-(camC.z-bz));
       sl.textContent = 'СЕКТОР ['+Math.round(camC.x/10)+':'+Math.round(camC.y/10)+':'+Math.round(camC.z/10)+']';
+
     }
     var x0=Math.round(camC.x/CH), y0=Math.round(camC.y/CH), z0=Math.round(camC.z/CH), ck=x0+','+y0+','+z0;
     if (ck!==lKey){ lKey=ck; var nd={}; for(var dx=-1;dx<=1;dx++)for(var dy=-1;dy<=1;dy++)for(var dz=-1;dz<=1;dz++){ var k=(x0+dx)+','+(y0+dy)+','+(z0+dz); nd[k]=true; mkChunk(x0+dx,y0+dy,z0+dz); }

@@ -6,7 +6,7 @@
   var uniGroup = new THREE.Group();
   window.scene.add(uniGroup);
 
-  var bz = (typeof CAMZ !== 'undefined') ? CAMZ : 3.83;
+  var bz = 4.5;
   var camT = new THREE.Vector3(0, 0, bz), camC = new THREE.Vector3(0, 0, bz);
   var drag = false, mx = 0, my = 0, coreVis = true, sCore = [], sCam = [];
   var bodies = [], lockedBody = null, orbYaw = 0.4, orbPitch = 0.18, orbDist = 18.0;
@@ -34,7 +34,7 @@
   var isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
   ctrlHint.innerHTML = isTouch
     ? 'ЛЕВАЯ ЗОНА — СТИК ПОЛЁТА • ПРАВАЯ ЗОНА — ОБЗОР / ОРБИТА<br>ДВА ПАЛЬЦА — ПРИБЛИЖЕНИЕ • ДВОЙНОЙ ТАП — ДОМОЙ'
-    : 'WASD — ПОЛЁТ • E / Q — ВВЕРХ / ВНИЗ • SHIFT — ФОРСАЖ<br>ЛКМ — ОБЗОР / ОРБИТА • СКРОЛЛ — ЗУМ • 2xЛКМ — ДОМОЙ • H / TAB — HUD';
+    : 'W / S — ВПЕРЁД / НАЗАД • A / D — ПОВОРОТ ВЛЕВО / ВПРАВО • E / Q — ВВЕРХ / ВНИЗ<br>SHIFT — УСКОРЕНИЕ • СКРОЛЛ — ШАГ • 2xЛКМ — ДОМОЙ • H / TAB — HUD';
   document.body.appendChild(ctrlHint);
   var loreBanner = document.createElement('div');
   loreBanner.style.cssText = 'position:fixed;top:44px;left:50%;transform:translateX(-50%);max-width:740px;width:90vw;pointer-events:none;z-index:25;padding:10px 18px;border:1px solid rgba(135,205,255,0.42);background:linear-gradient(180deg,rgba(8,16,32,0.88),rgba(4,9,18,0.82));backdrop-filter:blur(8px);clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);opacity:0;transition:opacity 0.5s ease;';
@@ -60,14 +60,26 @@
     twFade = setTimeout(function(){ loreBanner.style.opacity = '0'; }, 16000);
   }
 
-  var coreWorldNodes = [];
+  var coreGroup = new THREE.Group();
+  var coreGrouped = false;
   function collectCoreWorld(){
-    if (coreWorldNodes.length > 0 || !window.scene) return;
+    if (coreGrouped || !window.scene) return;
+    var toMove = [];
     window.scene.children.forEach(function(ch){
-      if (ch === uniGroup || ch === window.camera) return;
-      if (ch.type === 'Points' && (ch.geometry.computeBoundingSphere(), ch.geometry.boundingSphere && ch.geometry.boundingSphere.radius > 10.0)) return;
-      coreWorldNodes.push(ch);
+      if (ch === uniGroup || ch === coreGroup || ch === window.camera) return;
+      if (ch.type === 'Points' && ch.geometry) {
+        if (!ch.geometry.boundingSphere) ch.geometry.computeBoundingSphere();
+        if (ch.geometry.boundingSphere && ch.geometry.boundingSphere.radius > 10.0) return;
+      }
+      toMove.push(ch);
     });
+    if (toMove.length > 0) {
+      window.scene.add(coreGroup);
+      for (var i = 0; i < toMove.length; i++) { coreGroup.add(toMove[i]); }
+      var cb = bodies.find(function(x){ return x.id === 'core_shield'; });
+      if (cb) { cb.grp = coreGroup; cb.r = 1.0; cb.minMult = 1.38; cb.noOrbitLock = false; }
+      coreGrouped = true;
+    }
   }
   function setCoreVis(v){
     if (sCam.length === 0 && window.camera) {
@@ -117,7 +129,7 @@
   }
 
   // 1. ЗЕМЛЯ (гипердетализированный 128x128 шейдер: континенты, спекулярный блик океана, тень облаков, ночные огни, микрорельеф вблизи)
-  var earthGrp = new THREE.Group(); earthGrp.position.set(180, -12, -240);
+  var earthGrp = new THREE.Group(); earthGrp.position.set(420, -25, -680);
   var eMat = new THREE.ShaderMaterial({
     uniforms: {
       uDay: { value: hiTex('cosmos_assets/earth_day.jpg') },
@@ -157,7 +169,7 @@
   uniGroup.add(earthGrp); bodies.push({ id:'earth', name:'ЗЕМЛЯ', grp:earthGrp, r:12.0, realKm:6371, mat:eMat });
 
   // Луна
-  var moonGrp = new THREE.Group(); moonGrp.position.set(245, -6, -270);
+  var moonGrp = new THREE.Group(); moonGrp.position.set(485, -18, -710);
   moonGrp.add(new THREE.Mesh(new THREE.SphereGeometry(3.2, 64, 64), new THREE.MeshBasicMaterial({ map: hiTex('cosmos_assets/moon.jpg') })));
   uniGroup.add(moonGrp); bodies.push({ id:'moon', name:'ЛУНА', grp:moonGrp, r:3.2, realKm:1737 });
 
@@ -176,8 +188,24 @@
 
   // 4. СОЛНЦЕ (с кипящей грануляцией фотосферы)
   var sunGrp = new THREE.Group(); sunGrp.position.set(-1600, 80, -1950);
-  sunGrp.add(new THREE.Mesh(new THREE.SphereGeometry(48.0, 48, 48), new THREE.MeshBasicMaterial({ map: hiTex('cosmos_assets/sun.jpg') })));
-  addAtmo(sunGrp, 48.0, 0xffb84d, 3.0); uniGroup.add(sunGrp); bodies.push({ id:'sun', name:'СОЛНЦЕ', grp:sunGrp, r:48.0, realKm:696340 });
+  var sunMat = new THREE.ShaderMaterial({
+    uniforms: { uMap: { value: hiTex('cosmos_assets/sun.jpg') }, uT: { value: 0.0 } },
+    vertexShader: 'varying vec2 vUv; varying vec3 vN, vV; void main(){ vUv=uv; vN=normalize(normalMatrix*normal); vec4 mv=modelViewMatrix*vec4(position,1.0); vV=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }',
+    fragmentShader: [
+      'varying vec2 vUv; varying vec3 vN, vV; uniform sampler2D uMap; uniform float uT;',
+      'float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }',
+      'float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }',
+      'void main(){',
+      '  float gran = n(vUv*65.0 + vec2(uT*0.18, -uT*0.12))*0.5 + n(vUv*140.0 - uT*0.25)*0.5;',
+      '  vec3 tex = texture2D(uMap, vUv + (gran - 0.5)*0.012).rgb;',
+      '  float limb = pow(max(0.0, dot(vN, vV)), 0.55);',
+      '  vec3 col = mix(vec3(0.95, 0.28, 0.04), vec3(1.0, 0.92, 0.65), limb) * (0.65 + tex.r * 0.75 + gran * 0.35);',
+      '  gl_FragColor = vec4(col, 1.0);',
+      '}'
+    ].join('\n')
+  });
+  sunGrp.add(new THREE.Mesh(new THREE.SphereGeometry(48.0, 64, 64), sunMat));
+  addAtmo(sunGrp, 51.0, 0xff9429, 2.4); uniGroup.add(sunGrp); bodies.push({ id:'sun', name:'СОЛНЦЕ', grp:sunGrp, r:48.0, realKm:696340, minMult:1.48, sunMat:sunMat });
 
   // 5. ГАЛАКТИКА МЛЕЧНЫЙ ПУТЬ (проявляется только за пределами звёздных скоплений > 2400)
   var mwMat = new THREE.ShaderMaterial({
@@ -196,9 +224,9 @@
       ATTRACTOR: { t: 'OJ 287 • ДВОЙНАЯ СВЕРХМАССИВНАЯ ЧЁРНАЯ ДЫРА (3.5 МЛРД СВ. ЛЕТ)', d: 'Реальная двойная система сверхмассивных чёрных дыр в созвездии Рака: вторичная дыра массой 150 млн Солнц каждые 12 лет пробивает аккреционный диск первичной дыры в 18 млрд масс Солнца, порождая релятивистские вспышки.' }
     };
     if (easterLore[id]) {
-      lockedBody = null; camT.set(0, 0, bz); lookYaw = 0; lookPitch = 0;
+      lockedBody = null; camT.set(0, 0, bz); camC.set(0, 0, bz); lookYaw = 0; lookPitch = 0; curYaw = 0; curPitch = 0; window.camera.rotation.set(0,0,0); uniGroup.position.set(0,0,0); uniGroup.visible = false;
       if (!coreVis) setCoreVis(true);
-      typeLore(easterLore[id].t, easterLore[id].d);
+      // typeLore(easterLore[id].t, easterLore[id].d);
       if (window.spaceGroup && window.camera && window.renderer) {
         var targetObj = null;
         window.spaceGroup.children.forEach(function(ch){ if (ch.userData && ch.userData.id === id) targetObj = ch; });
@@ -208,17 +236,22 @@
             targetObj.userData.tag = 'СЛИЯНИЕ СВЕРХМАССИВНЫХ ЧЁРНЫХ ДЫР • 3.5 МЛРД СВ. ЛЕТ';
             targetObj.userData.text = easterLore.ATTRACTOR.d;
           }
-          var p = targetObj.position.clone().project(window.camera);
-          var cx = (p.x * 0.5 + 0.5) * innerWidth, cy = (-p.y * 0.5 + 0.5) * innerHeight;
-          var cvs = window.renderer.domElement;
-          cvs.dispatchEvent(new MouseEvent('pointerdown', { clientX: cx, clientY: cy, button: 0, bubbles: true }));
-          cvs.dispatchEvent(new MouseEvent('pointerup', { clientX: cx, clientY: cy, button: 0, bubbles: true }));
-          cvs.dispatchEvent(new MouseEvent('click', { clientX: cx, clientY: cy, button: 0, bubbles: true }));
+          window._allowEasterJump = true;
+          requestAnimationFrame(function(){
+            window.camera.updateMatrixWorld();
+            var p = targetObj.position.clone().project(window.camera);
+            var cx = (p.x * 0.5 + 0.5) * innerWidth, cy = (-p.y * 0.5 + 0.5) * innerHeight;
+            var cvs = window.renderer.domElement;
+            cvs.dispatchEvent(new MouseEvent('pointerdown', { clientX: cx, clientY: cy, button: 0, bubbles: true }));
+            cvs.dispatchEvent(new MouseEvent('pointerup', { clientX: cx, clientY: cy, button: 0, bubbles: true }));
+            cvs.dispatchEvent(new MouseEvent('click', { clientX: cx, clientY: cy, button: 0, bubbles: true }));
+            setTimeout(function(){ window._allowEasterJump = false; }, 120);
+          });
         }
       }
       return;
     }
-    if (id === 'core') { lockedBody = null; camT.set(0, 0, bz); lookYaw = 0; lookPitch = 0; return; }
+    if (id === 'core') { lockedBody = null; camT.set(0, 0, bz); camC.set(0, 0, bz); lookYaw = 0; lookPitch = 0; curYaw = 0; curPitch = 0; window.camera.rotation.set(0,0,0); uniGroup.position.set(0,0,0); uniGroup.visible = false; return; }
     if (id === 'galaxy') {
       lockedBody = null;
       camT.set(1200, -800, 1200);
@@ -226,14 +259,14 @@
     }
     var b = bodies.find(function(x){ return x.id === id; });
     if (!b) return;
-    lockedBody = b; lookYaw = 0; lookPitch = 0; curYaw = 0; curPitch = 0;
-    orbYaw = 0.45; orbPitch = 0.22; orbDist = b.r * 1.42;
-    updateOrbitTarget();
+    lockedBody = null; lookYaw = 0; lookPitch = 0; curYaw = 0; curPitch = 0;
+    var distStop = b.r * (b.minMult ? b.minMult + 0.65 : 2.1);
+    camT.set(b.grp.position.x, b.grp.position.y, b.grp.position.z + distStop + bz);
   };
 
   function updateOrbitTarget(){
     if (!lockedBody) return;
-    var r = Math.max(lockedBody.r * 1.015, orbDist);
+    var r = Math.max(lockedBody.r * (lockedBody.minMult || 1.018), orbDist);
     var ox = r * Math.cos(orbPitch) * Math.sin(orbYaw);
     var oy = r * Math.sin(orbPitch);
     var oz = r * Math.cos(orbPitch) * Math.cos(orbYaw);
@@ -257,26 +290,18 @@
 
   window.addEventListener('wheel', function(e){
     if (window._isWarping) return;
-    var dir = (e.deltaY < 0) ? -1 : 1;
-    if (lockedBody) {
-      // Ювелирный гиперфокус от высоты орбиты 1.015*R до выхода в открытый космос
-      var clear = Math.max(0.02, orbDist - lockedBody.r);
-      orbDist += dir * Math.max(0.025, clear * 0.22);
-      if (orbDist > lockedBody.r * 8.0) { lockedBody = null; }
-      else { orbDist = Math.max(lockedBody.r * 1.015, orbDist); updateOrbitTarget(); return; }
-    }
-    var wCam = new THREE.Vector3(camC.x, camC.y, camC.z - bz), minC = 180.0;
-    for (var i = 0; i < bodies.length; i++) {
-      var sd = wCam.distanceTo(bodies[i].grp.position) - bodies[i].r;
-      if (sd < minC) minC = Math.max(0.05, sd);
-    }
-    camT.z += dir * Math.max(0.06, Math.min(140.0, minC * 0.25));
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    var dir = (e.deltaY < 0) ? 1 : -1;
+    var step = 0.45 * dir;
+    var fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(window.camera.quaternion);
+    camT.addScaledVector(fwd, step);
     enforceBarrier(camT);
-  }, { passive: true });
+  }, { capture: true, passive: false });
 
   window.addEventListener('mousedown', function(e){
-    if (e.button === 0 && !window._isWarping && e.target && e.target.tagName === 'CANVAS') { drag = true; mx = e.clientX; my = e.clientY; }
-  });
+    if (false && (e.button === 0 || e.button === 2) && !window._isWarping && e.target && e.target.tagName === 'CANVAS') { e.stopImmediatePropagation(); drag = true; mx = e.clientX; my = e.clientY; }
+  }, true);
   window.addEventListener('mousemove', function(e){
     if (!drag || window._isWarping) return;
     var dx = e.clientX - mx, dy = e.clientY - my; mx = e.clientX; my = e.clientY;
@@ -291,10 +316,10 @@
       lookPitch = Math.max(-1.48, Math.min(1.48, lookPitch - dy * 0.0032));
     }
   });
-  window.addEventListener('mouseup', function(){ drag = false; });
+  window.addEventListener('mouseup', function(){ drag = false; }, true);
 
   window.addEventListener('dblclick', function(e){
-    if (e.target && e.target.tagName === 'CANVAS' && !window._isWarping) { lockedBody = null; camT.set(0, 0, bz); lookYaw = 0; lookPitch = 0; if (!coreVis) setCoreVis(true); }
+    if (e.target && e.target.tagName === 'CANVAS' && !window._isWarping) { lockedBody = null; camT.set(0, 0, bz); camC.set(0, 0, bz); lookYaw = 0; lookPitch = 0; curYaw = 0; curPitch = 0; window.camera.rotation.set(0,0,0); uniGroup.position.set(0,0,0); uniGroup.visible = false; if (!coreVis) setCoreVis(true); }
   });
 
 
@@ -308,7 +333,7 @@
       setCoreVis(!coreVis);
       return;
     }
-    if (!coreVis && (e.code === 'Space' || e.code === 'KeyW' || e.code === 'KeyA' || e.code === 'KeyS' || e.code === 'KeyD' || e.code === 'KeyE' || e.code === 'KeyQ')) {
+    if (e.code === 'Space' || e.code === 'KeyW' || e.code === 'KeyA' || e.code === 'KeyS' || e.code === 'KeyD' || e.code === 'KeyE' || e.code === 'KeyQ') {
       e.preventDefault();
       e.stopImmediatePropagation();
     }
@@ -361,6 +386,21 @@
   }
   window.addEventListener('touchend', endJoy, { passive: true });
   window.addEventListener('touchcancel', endJoy, { passive: true });
+  window.addEventListener('contextmenu', function(e){ if (!coreVis || drag) e.preventDefault(); });
+
+  var curMouseNx = 0, curMouseNy = 0;
+  window.addEventListener('mousemove', function(e){
+    curMouseNx = (e.clientX / Math.max(1, innerWidth)) * 2 - 1;
+    curMouseNy = (e.clientY / Math.max(1, innerHeight)) * 2 - 1;
+  }, true);
+
+
+  window.addEventListener('keypress', function(e){
+    var tag = (document.activeElement && document.activeElement.tagName) || '';
+    if (tag !== 'INPUT' && tag !== 'TEXTAREA' && (e.code === 'KeyW' || e.code === 'KeyA' || e.code === 'KeyS' || e.code === 'KeyD' || e.code === 'KeyE' || e.code === 'KeyQ')) {
+      e.preventDefault(); e.stopImmediatePropagation();
+    }
+  }, true);
   var prevT = performance.now();
   function tickHyper(){
     var now = performance.now(), dt = Math.min(0.05, (now - prevT) * 0.001); prevT = now;
@@ -371,9 +411,9 @@
     }
     for (var bi = 0; bi < bodies.length; bi++) {
       bodies[bi].grp.rotation.y += dt * 0.012;
-      if (bodies[bi].mat) bodies[bi].mat.uniforms.uShift.value += dt * 0.0018;
+      if (bodies[bi].mat) bodies[bi].mat.uniforms.uShift.value += dt * 0.0018; if (bodies[bi].sunMat) bodies[bi].sunMat.uniforms.uT.value += dt;
     }
-    if (!window._isWarping) {
+    if (!window._isWarping) { if (!uniGroup.visible) uniGroup.visible = true;
       // Тяга WASD / Q-E / Shift и плавающего тач-стика с авто-масштабом скорости от высоты над планетой
       var moveFwd = (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0) - (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0) - joyVy;
       var moveStrafe = (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0) + joyVx;
@@ -393,17 +433,19 @@
           if (orbDist > lockedBody.r * 8.0) lockedBody = null;
           else updateOrbitTarget();
         } else {
-          var fwd = new THREE.Vector3(-Math.sin(curYaw)*Math.cos(curPitch), Math.sin(curPitch), -Math.cos(curYaw)*Math.cos(curPitch));
-          var rgt = new THREE.Vector3(Math.cos(curYaw), 0, -Math.sin(curYaw));
+          var fwd = new THREE.Vector3();
+          window.camera.getWorldDirection(fwd);
+          var rgt = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
           camT.addScaledVector(fwd, moveFwd * spd);
           camT.addScaledVector(rgt, moveStrafe * spd);
           camT.y += moveUp * spd;
           enforceBarrier(camT);
         }
       }
-      camC.lerp(camT, Math.min(1, dt * 6.5));
+      camC.lerp(camT, Math.min(1, dt * 3.8));
       var info = enforceBarrier(camC);
-      curYaw += (lookYaw - curYaw)*Math.min(1,dt*10); curPitch += (lookPitch - curPitch)*Math.min(1,dt*10); uniGroup.position.set(-camC.x, -camC.y, -(camC.z - bz)); for (var cw = 0; cw < coreWorldNodes.length; cw++) { coreWorldNodes[cw].position.set(-camC.x, -camC.y, -(camC.z - bz)); } if (!lockedBody) { window.camera.rotation.order = 'YXZ'; window.camera.rotation.y = curYaw; window.camera.rotation.x = curPitch; } else { window.camera.rotation.set(0,0,0); }
+      
+      curYaw += (lookYaw - curYaw)*Math.min(1,dt*10); curPitch += (lookPitch - curPitch)*Math.min(1,dt*10); uniGroup.position.set(-camC.x, -camC.y, -(camC.z - bz)); coreGroup.position.set(-camC.x, -camC.y, -(camC.z - bz)); window.camera.rotation.order = 'YXZ'; window.camera.rotation.set(curPitch, curYaw, 0);
       var distSun = Math.hypot(camC.x, camC.y, camC.z - bz);
       mwMat.uniforms.uOp.value = Math.max(0, Math.min(0.95, (distSun - 2100) / 1400));
 
