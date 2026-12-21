@@ -11,20 +11,21 @@
   bhEl.style.cssText = 'position:fixed;top:0;left:0;width:48px;height:48px;margin-left:-24px;margin-top:-24px;border-radius:50%;pointer-events:none;z-index:999999;will-change:transform;background:radial-gradient(circle, #000 0%, #000 28%, rgba(255,225,165,0.95) 37%, rgba(115,205,255,0.42) 56%, rgba(115,205,255,0) 74%);box-shadow:0 0 12px rgba(115,205,255,0.25);';
   document.body.appendChild(bhEl);
 
-  window.setRadaGuiCursor = function(mode, customUrl){
-    if (mode === 'custom' && customUrl) {
-      bhEl.style.display = 'none';
-      st.textContent = 'html, body, canvas, *, *::before, *::after { cursor: url("' + customUrl + '") 32 32, auto !important; }';
-      try { localStorage.setItem('rada_gui_cur_mode', 'custom'); localStorage.setItem('rada_gui_cur_url', customUrl); } catch(e){}
+  window.setRadaGuiCursor = function(mode, customKind){
+    if (mode === 'custom' && customKind) {
+      bhEl.style.display = 'block';
+      if (customKind === 'quasar') { bhEl.style.background = 'radial-gradient(circle, #000 0%, #000 16%, rgba(255,200,100,0.95) 26%, rgba(255,160,60,0.7) 40%, rgba(255,100,40,0.3) 56%, rgba(115,205,255,0) 78%)'; bhEl.style.boxShadow = '0 0 18px rgba(255,160,60,0.5)'; } else { bhEl.style.background = 'radial-gradient(circle, #000 0%, #000 28%, rgba(255,225,165,0.95) 37%, rgba(115,205,255,0.42) 56%, rgba(115,205,255,0) 74%)'; bhEl.style.boxShadow = '0 0 12px rgba(115,205,255,0.25)'; }
+bhEl.style.display = 'block';
+      try { localStorage.setItem('rada_gui_cur_mode', 'custom'); localStorage.setItem('rada_gui_cur_kind', customKind); } catch(e){}
     } else {
       bhEl.style.display = 'block';
       st.textContent = 'html, body, canvas, *, *::before, *::after { cursor: none !important; }';
-      try { localStorage.removeItem('rada_gui_cur_mode'); localStorage.removeItem('rada_gui_cur_url'); } catch(e){}
+      try { localStorage.removeItem('rada_gui_cur_mode'); localStorage.removeItem('rada_gui_cur_kind'); } catch(e){}
     }
   };
 
   var savedMode = '', savedUrl = '';
-  try { savedMode = localStorage.getItem('rada_gui_cur_mode') || ''; savedUrl = localStorage.getItem('rada_gui_cur_url') || ''; } catch(e){}
+  try { savedMode = localStorage.getItem('rada_gui_cur_mode') || ''; savedUrl = localStorage.getItem('rada_gui_cur_kind') || ''; } catch(e){}
   window.setRadaGuiCursor(savedMode, savedUrl);
 
   window._bhNdc = new THREE.Vector2(0, 0);

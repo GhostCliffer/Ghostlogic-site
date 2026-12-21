@@ -76,7 +76,7 @@
         bGui.style.cssText = 'padding:5px 8px;font-size:9.5px;color:#7ce8ff;border-color:rgba(124,232,255,0.55);';
         bGui.textContent = 'В GUI';
         bGui.onclick = function(){
-          if (typeof window.setRadaGuiCursor === 'function') window.setRadaGuiCursor('custom', dlUrl);
+          var _k = /Квазар|3C273|quasar/i.test(item.filename) ? 'quasar' : 'blackhole'; if (typeof window.setRadaGuiCursor === 'function') window.setRadaGuiCursor('custom', _k);
           bGui.textContent = 'ОК'; setTimeout(function(){ bGui.textContent = 'В GUI'; }, 1400);
         };
         btns.appendChild(bGui);
