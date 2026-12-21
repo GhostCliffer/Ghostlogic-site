@@ -187,10 +187,10 @@
 var errBox = document.getElementById('err');
 window.addEventListener('error', function(e){ errBox.style.display='block'; errBox.textContent = 'Ошибка: ' + e.message; });
 var R = 1, VIEW = 0.56, FOV = 50, TAN = Math.tan(FOV*Math.PI/360); function getCamZ(){ var w = window.innerWidth || document.documentElement.clientWidth || 360; var h = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 800); var asp = w / h; var baseZ = R / (VIEW * TAN); return asp < 1.0 ? (baseZ * Math.min(3.1, 1.45 / asp)) : baseZ; } var CAMZ = getCamZ();
-var renderer = window.renderer = new THREE.WebGLRenderer({antialias:false});
+var renderer = window.renderer = new THREE.WebGLRenderer({antialias:false, alpha:true});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 1.5));
 renderer.setSize(innerWidth, innerHeight);
-renderer.setClearColor(0x000000, 1);
+renderer.setClearColor(0x000000, 0);
 document.getElementById('scene').appendChild(renderer.domElement);
 var scene = window.scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, innerWidth/innerHeight, 0.1, 100);
 camera.position.set(0, 0, CAMZ); setInterval(function(){ if (!window._isWarping){ var nz = getCamZ(); if (Math.abs(camera.position.z - nz) > 0.05){ CAMZ = nz; camera.position.z = nz; camera.aspect = innerWidth/Math.max(1,innerHeight); camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); } } }, 300);

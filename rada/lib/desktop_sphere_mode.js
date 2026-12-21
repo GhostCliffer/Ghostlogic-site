@@ -85,6 +85,7 @@
     if (window.RADA_BUS && typeof window.RADA_BUS.emit === 'function') {
       window.RADA_BUS.emit('overlay:mode', paused);
     }
+    if (window.scene && window.scene.children) { for (var k = 9; k < window.scene.children.length; k++) { window.scene.children[k].visible = !paused; } }
     var cvsList = document.querySelectorAll('canvas');
     for (var i = 0; i < cvsList.length; i++) {
       // Оставляем только главный WebGL-канвас Сферы (первый canvas на странице), остальные скрываем
@@ -104,7 +105,7 @@
       ovStyle.textContent = [
         'html, body { background: transparent !important; overflow: hidden !important; }',
         '#top-left, #top-right, #top-ether-zone, #bottom-bar, #chat-drawer, #dev-live-footer, #lore-card, #hud-nav-bar, .nav-hud-bar { display: none !important; }',
-        'canvas:first-of-type { position: fixed !important; top: -35px !important; left: 0 !important; width: 340px !important; height: 340px !important; background: transparent !important; }'
+        'canvas:first-of-type { position: fixed !important; top: 0 !important; left: 0 !important; width: 340px !important; height: 340px !important; background: transparent !important; }'
       ].join('\n');
       hitZone.style.display = 'block';
       window.radaDesktop.setOverlayMode(true);
