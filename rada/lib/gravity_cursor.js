@@ -2,14 +2,12 @@
   if (Boolean(window.Capacitor) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || ('ontouchstart' in window) || navigator.maxTouchPoints > 0 || window._gravCursorOk) return;
   window._gravCursorOk = true;
 
-  
+  window._bhNdc = new THREE.Vector2(0, 0);
+  window._bhAsp = innerWidth / Math.max(1, innerHeight);
 
   function onMove(x, y){
-    mx = x; my = y;
-    
-    window._bhNdc.set((x / Math.max(1, innerWidth)) * 2 - 1, -(y / Math.max(1, innerHeight)) * 2 + 1);
+    if (window._bhNdc) window._bhNdc.set((x / Math.max(1, innerWidth)) * 2 - 1, -(y / Math.max(1, innerHeight)) * 2 + 1);
     window._bhAsp = innerWidth / Math.max(1, innerHeight);
-    if (document.body && document.body.style.cursor !== 'none') document.body.style.cursor = 'none';
   }
   window.addEventListener('pointermove', function(e){ onMove(e.clientX, e.clientY); }, { passive: true, capture: true });
   window.addEventListener('mousemove', function(e){ onMove(e.clientX, e.clientY); }, { passive: true, capture: true });
@@ -44,7 +42,7 @@
         sh.vertexShader = 'uniform vec2 uBhNdc;\nuniform float uBhAsp;\n' + sh.vertexShader;
         sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n' + glslLens);
       };
-      mat.customProgramCacheKey = function(){ return 'bh_lens_pts_v7'; };
+      mat.customProgramCacheKey = function(){ return 'bh_lens_pts_v8'; };
       mat.needsUpdate = true;
     }
   }
