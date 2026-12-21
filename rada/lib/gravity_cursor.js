@@ -27,6 +27,7 @@ bhEl.style.width = sz + 'px';
 bhEl.style.height = sz + 'px';
 bhEl.style.marginLeft = (-sz/2) + 'px';
 bhEl.style.marginTop = (-sz/2) + 'px';
+curImg.onerror = function(){ curImg.style.display = 'none'; bhEl.style.background = 'radial-gradient(circle, #000 0%, #000 28%, rgba(255,225,165,0.95) 37%, rgba(115,205,255,0.42) 56%, rgba(115,205,255,0) 74%)'; bhEl.style.boxShadow = '0 0 12px rgba(115,205,255,0.25)'; };
 if (curImg.parentNode !== bhEl) bhEl.appendChild(curImg);
 curImg.style.display = 'block';
 var fi = 0;
