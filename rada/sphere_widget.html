@@ -4,11 +4,11 @@
 <meta charset="UTF-8">
 <style>
   html, body { margin:0; padding:0; width:100%; height:100%; background:transparent !important; overflow:hidden; user-select:none; font-family:'Segoe UI',sans-serif; }
-  #sphere-hit { position:absolute; top:20px; left:20px; width:140px; height:140px; border-radius:50%; cursor:grab; pointer-events:auto; display:flex; align-items:center; justify-content:center; }
+  #sphere-hit { position:absolute; top:8px; left:40px; width:220px; height:220px; border-radius:50%; cursor:grab; pointer-events:auto; display:flex; align-items:center; justify-content:center; }
   #sphere-hit:active { cursor:grabbing; }
-  canvas { display:block; width:140px; height:140px; pointer-events:none; }
-  #mini-hud { position:absolute; top:166px; left:10px; width:260px; background:rgba(5,12,24,0.9); border:1px solid rgba(110,243,255,0.5); padding:8px 10px; color:#e6f6ff; font-size:11px; display:none; pointer-events:auto; backdrop-filter:blur(6px); }
-  #mini-ans { max-height:90px; overflow-y:auto; margin-bottom:6px; color:#b8e8ff; line-height:1.35; }
+  canvas { display:block; width:220px; height:220px; pointer-events:none; }
+  #mini-hud { position:absolute; top:226px; left:15px; width:270px; background:rgba(5,12,24,0.92); border:1px solid rgba(110,243,255,0.5); padding:8px 10px; color:#e6f6ff; font-size:11px; display:none; pointer-events:auto; backdrop-filter:blur(6px); }
+  #mini-ans { max-height:80px; overflow-y:auto; margin-bottom:6px; color:#b8e8ff; line-height:1.35; }
   #mini-row { display:flex; gap:4px; }
   #mini-in { flex:1; background:rgba(10,24,44,0.9); border:1px solid rgba(110,243,255,0.4); color:#fff; font-size:11px; padding:4px 6px; outline:none; }
   .m-btn { background:rgba(110,243,255,0.2); border:1px solid rgba(110,243,255,0.55); color:#6ef3ff; font-size:10px; padding:4px 7px; cursor:pointer; }
@@ -16,7 +16,7 @@
 </head>
 <body>
 <div id="sphere-hit" title="ЛКМ — чат / перетащить • Двойной клик — развернуть космос">
-  <canvas id="c" width="280" height="280"></canvas>
+  <canvas id="c" width="440" height="440"></canvas>
 </div>
 <div id="mini-hud">
   <div style="display:flex;justify-content:space-between;margin-bottom:4px;font-size:9px;color:#6ef3ff;letter-spacing:1px;">
@@ -29,104 +29,89 @@
     <button id="mini-send" class="m-btn">➤</button>
   </div>
 </div>
-
 <script src="lib/three.min.js"></script>
 <script>
-const hit = document.getElementById('sphere-hit');
-const hud = document.getElementById('mini-hud');
-const ansEl = document.getElementById('mini-ans');
-const inEl = document.getElementById('mini-in');
-
-// Пропускаем клики мимо сферы насквозь к окнам Windows
-function setPassThrough(ignore) {
-  if (window.radaDesktop && window.radaDesktop.setIgnoreMouse) {
-    window.radaDesktop.setIgnoreMouse(ignore);
-  }
-}
+const hit = document.getElementById('sphere-hit'), hud = document.getElementById('mini-hud'), ansEl = document.getElementById('mini-ans'), inEl = document.getElementById('mini-in');
+function setPassThrough(ignore) { if (window.radaDesktop) window.radaDesktop.setIgnoreMouse(ignore); }
 setPassThrough(true);
-
 [hit, hud].forEach(el => {
   el.addEventListener('mouseenter', () => setPassThrough(false));
   el.addEventListener('mouseleave', () => { if (!dragging) setPassThrough(true); });
 });
-
-// Перетаскивание сферы по рабочему столу
 let dragging = false, startX = 0, startY = 0, moved = false;
-hit.addEventListener('mousedown', (e) => {
-  dragging = true; moved = false; startX = e.screenX; startY = e.screenY;
-  setPassThrough(false);
-});
+hit.addEventListener('mousedown', (e) => { dragging = true; moved = false; startX = e.screenX; startY = e.screenY; setPassThrough(false); });
 window.addEventListener('mousemove', (e) => {
   if (!dragging) return;
   const dx = e.screenX - startX, dy = e.screenY - startY;
   if (Math.abs(dx) > 2 || Math.abs(dy) > 2) moved = true;
   startX = e.screenX; startY = e.screenY;
-  if (window.radaDesktop && window.radaDesktop.moveSphere) window.radaDesktop.moveSphere(dx, dy);
+  if (window.radaDesktop) window.radaDesktop.moveSphere(dx, dy);
 });
 window.addEventListener('mouseup', () => { dragging = false; });
-
-hit.addEventListener('click', () => {
-  if (moved) return;
-  hud.style.display = (hud.style.display === 'none' || !hud.style.display) ? 'block' : 'none';
-  if (hud.style.display === 'block') setTimeout(() => inEl.focus(), 30);
-});
-
-hit.addEventListener('dblclick', () => {
-  if (window.radaDesktop && window.radaDesktop.expandCosmos) window.radaDesktop.expandCosmos();
-});
-document.getElementById('btn-expand').onclick = () => {
-  if (window.radaDesktop && window.radaDesktop.expandCosmos) window.radaDesktop.expandCosmos();
-};
-
-// Лёгкая 3D-сфера Рады на прозрачном фоне
+hit.addEventListener('click', () => { if (moved) return; hud.style.display = (hud.style.display === 'none' || !hud.style.display) ? 'block' : 'none'; if (hud.style.display === 'block') setTimeout(() => inEl.focus(), 30); });
+hit.addEventListener('dblclick', () => { if (window.radaDesktop) window.radaDesktop.expandCosmos(); });
+document.getElementById('btn-expand').onclick = () => { if (window.radaDesktop) window.radaDesktop.expandCosmos(); };
 const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), alpha: true, antialias: true });
-renderer.setSize(280, 280);
-const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
-camera.position.z = 3.4;
+renderer.setSize(440, 440);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+camera.position.z = 4.2;
 
-const coreGeo = new THREE.IcosahedronGeometry(1.0, 4);
-const coreMat = new THREE.MeshBasicMaterial({ color: 0x45d8ff, wireframe: true, transparent: true, opacity: 0.72 });
-const coreMesh = new THREE.Mesh(coreGeo, coreMat);
-scene.add(coreMesh);
+const N = 8500, pos = new Float32Array(N * 3), seeds = new Float32Array(N), ins = new Float32Array(N);
+for (let i = 0; i < N; i++) {
+  const u = Math.random(), v = Math.random(), th = 2 * Math.PI * u, ph = Math.acos(2 * v - 1);
+  const r = (i < N * 0.72) ? (0.94 + Math.random() * 0.06) : (0.35 + Math.random() * 0.58);
+  pos[i * 3] = r * Math.sin(ph) * Math.cos(th); pos[i * 3 + 1] = r * Math.cos(ph); pos[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
+  seeds[i] = Math.random(); ins[i] = r < 0.92 ? 1.0 : 0.0;
+}
+const geo = new THREE.BufferGeometry();
+geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+geo.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 1));
+geo.setAttribute('aIn', new THREE.BufferAttribute(ins, 1));
 
-const innerMesh = new THREE.Mesh(
-  new THREE.SphereGeometry(0.68, 24, 24),
-  new THREE.MeshBasicMaterial({ color: 0x0b3a66, transparent: true, opacity: 0.85 })
-);
-scene.add(innerMesh);
+const uni = { uTime: { value: 0 }, uSpin: { value: 0 }, uCompress: { value: 0 }, uBlast: { value: 0 }, uJitter: { value: 1 }, uSize: { value: 2.1 }, uPR: { value: 1.5 }, uOpacity: { value: 0.58 }, uColor: { value: new THREE.Color(0.55, 0.88, 1.0) } };
+const mat = new THREE.ShaderMaterial({
+  uniforms: uni, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: 'attribute float aSeed; attribute float aIn; uniform float uTime,uSpin,uCompress,uBlast,uJitter,uSize,uPR,uOpacity; varying float vA; void main(){ vec3 p = position; float pull = pow(fract(aSeed*19.7 + uTime*0.65), 1.4) * uCompress * (1.0 - uBlast); float swirl = uSpin + (0.7 + 9.5*uCompress*(1.0 - uBlast)) * (1.0 - length(p)*0.5 + pull); float c = cos(swirl), s = sin(swirl); p = vec3(c*p.x - s*p.z, p.y*(1.0 - 0.55*pull), s*p.x + c*p.z); vec3 dir = normalize(p + 1e-5); p += dir * (sin(uTime*3.2 + aSeed*47.0) * 0.008 * uJitter); p *= max(0.05, 1.0 - 0.75*pull - 0.2*uCompress*(1.0 - uBlast)); vec4 mv = modelViewMatrix * vec4(p,1.0); gl_PointSize = clamp(uSize * uPR * (3.7 / max(0.1,-mv.z)) * (1.0 - aIn*0.25), 0.8, 5.5); gl_Position = projectionMatrix * mv; vA = uOpacity * (0.55 + 0.45*sin(aSeed*97.0)); }',
+  fragmentShader: 'varying float vA; uniform vec3 uColor; void main(){ float a = smoothstep(0.5, 0.05, length(gl_PointCoord - 0.5)); gl_FragColor = vec4(uColor, vA * a); }'
+});
+const spherePts = new THREE.Points(geo, mat); spherePts.renderOrder = 2; scene.add(spherePts);
+const occluder = new THREE.Mesh(new THREE.SphereGeometry(0.93, 32, 32), new THREE.MeshBasicMaterial({ color: 0x030812, transparent: true, opacity: 0.78 })); occluder.renderOrder = 1; scene.add(occluder);
 
-let thinking = false;
-function animate() {
+const xRings = [{ tilt: 0.52, rad: 1.26, sp: 0.35 }, { tilt: -0.52, rad: 1.26, sp: -0.35 }].map(c => {
+  const cnt = 2400, rpos = new Float32Array(cnt * 3), angs = new Float32Array(cnt), rads = new Float32Array(cnt), zs = new Float32Array(cnt);
+  for (let j = 0; j < cnt; j++) {
+    angs[j] = Math.random() * Math.PI * 2; rads[j] = c.rad + (Math.random() - 0.5) * 0.04; zs[j] = (Math.random() - 0.5) * 0.02;
+    rpos[j * 3] = Math.cos(angs[j]) * rads[j]; rpos[j * 3 + 1] = Math.sin(angs[j]) * rads[j]; rpos[j * 3 + 2] = zs[j];
+  }
+  const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(rpos, 3));
+  const pts = new THREE.Points(rg, new THREE.PointsMaterial({ color: 0x7ce8ff, size: 0.018, transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending, depthWrite: false }));
+  pts.rotation.x = 1.22; pts.rotation.y = c.tilt; pts.userData = { cnt, angs, rads, zs, sp: c.sp }; scene.add(pts); return pts;
+});
+
+let thinking = false, prevT = performance.now();
+function animate(now) {
   requestAnimationFrame(animate);
-  const spd = thinking ? 0.045 : 0.012;
-  coreMesh.rotation.y += spd;
-  coreMesh.rotation.x += spd * 0.5;
-  coreMat.color.setHex(thinking ? 0xffb84d : 0x45d8ff);
+  const dt = Math.min(0.05, (now - prevT) / 1000); prevT = now;
+  uni.uTime.value += dt; uni.uSpin.value += dt * (thinking ? 1.6 : 0.35);
+  uni.uCompress.value += ((thinking ? 0.85 : 0.0) - uni.uCompress.value) * 0.08;
+  uni.uColor.value.lerp(thinking ? new THREE.Color(1.0, 0.72, 0.3) : new THREE.Color(0.55, 0.88, 1.0), 0.08);
+  xRings.forEach(pts => {
+    const u = pts.userData, arr = pts.geometry.attributes.position.array;
+    for (let i = 0; i < u.cnt; i++) { u.angs[i] += dt * u.sp * (thinking ? 2.5 : 1.0); arr[i * 3] = Math.cos(u.angs[i]) * u.rads[i]; arr[i * 3 + 1] = Math.sin(u.angs[i]) * u.rads[i]; }
+    pts.geometry.attributes.position.needsUpdate = true;
+  });
   renderer.render(scene, camera);
 }
-animate();
+requestAnimationFrame(animate);
 
-// Связь с локальным сервером 127.0.0.1:8000/ws
 let ws = null;
 function connect() {
   ws = new WebSocket('ws://127.0.0.1:8000/ws?src=EXE_HOST');
-  ws.onmessage = (ev) => {
-    const d = JSON.parse(ev.data);
-    if (d.type === 'status') { thinking = true; ansEl.textContent = ''; }
-    else if (d.type === 'token') { ansEl.textContent += d.text; ansEl.scrollTop = ansEl.scrollHeight; }
-    else if (d.type === 'done' || d.type === 'error') { thinking = false; }
-  };
+  ws.onmessage = (ev) => { const d = JSON.parse(ev.data); if (d.type === 'status') { thinking = true; ansEl.textContent = ''; } else if (d.type === 'token') { ansEl.textContent += d.text; ansEl.scrollTop = ansEl.scrollHeight; } else if (d.type === 'done' || d.type === 'error') { thinking = false; } };
   ws.onclose = () => setTimeout(connect, 2000);
 }
 connect();
-
-function sendMsg() {
-  const txt = inEl.value.trim();
-  if (!txt || !ws || ws.readyState !== 1) return;
-  inEl.value = '';
-  ws.send(JSON.stringify({ text: txt }));
-}
+function sendMsg() { const txt = inEl.value.trim(); if (!txt || !ws || ws.readyState !== 1) return; inEl.value = ''; ws.send(JSON.stringify({ text: txt })); }
 document.getElementById('mini-send').onclick = sendMsg;
 inEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendMsg(); });
 </script>
