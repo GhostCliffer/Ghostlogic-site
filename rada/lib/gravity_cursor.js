@@ -18,7 +18,7 @@
       try { localStorage.setItem('rada_gui_cur_mode', 'custom'); localStorage.setItem('rada_gui_cur_url', customUrl); } catch(e){}
     } else {
       bhEl.style.display = 'block';
-      st.textContent = 'html, body, canvas, *, *::before, *::after { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://w3.org' width='1' height='1'/%3E") 0 0, none !important; }';
+      st.textContent = 'html, body, canvas, *, *::before, *::after { cursor: none !important; }';
       try { localStorage.removeItem('rada_gui_cur_mode'); localStorage.removeItem('rada_gui_cur_url'); } catch(e){}
     }
   };
