@@ -356,7 +356,7 @@ async function scanP2PAndConnect(){
 }
 scanP2PAndConnect();
 
-function startCycle(qText, isTest){
+window.startCycle = function startCycle(qText, isTest){
   if (cycle) return;
   clearTimeout(etherTimer); clearInterval(typeTimer); elEther.classList.remove('show');
   cycle = { q: qText, buf: '', done: false, start: performance.now(), test: isTest };
