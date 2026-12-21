@@ -3,7 +3,7 @@
   window._gravCursorOk = true;
 
   var st = document.createElement('style');
-  st.textContent = 'html, body, canvas, *, *::before, *::after, input, textarea, button, a, select { cursor: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=') 0 0, none !important }';
+  st.textContent = 'html, body, canvas, *, *::before, *::after, input, textarea, button, a, select { cursor: none !important; }';
   document.head.appendChild(st);
   document.documentElement.style.cursor = 'none';
 
