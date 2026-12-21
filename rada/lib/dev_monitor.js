@@ -53,7 +53,7 @@
         }
         bodyEl.innerHTML =
           '<div><b>Туннель:</b> ' + (hasTunnel ? '<span style="color:#47e89b;">АКТИВЕН</span>' : '<span style="color:#ff6b7a;">НЕТ</span>') + '</div>' +
-          '<div style="font-size:10px;color:#8ec5e8;word-break:break-all;margin-bottom:8px;">' + (d.tunnel_url || '—') + '</div>' +
+          '<div style="font-size:10px;color:#8ec5e8;word-break:break-all;margin-bottom:4px;">' + (d.tunnel_url || '—') + '</div>' + '<div style="font-size:10px;color:#ffd68f;background:rgba(255,214,143,0.08);border-left:2px solid #ffd68f;padding:4px 6px;margin-bottom:8px;word-break:break-word;"><b>Причина / статус:</b> ' + (d.reason || 'нет данных') + '</div>' +
           '<div><b>Гостей онлайн:</b> <span style="color:#ffd68f;font-weight:700;">' + guests + '</span></div>' +
           '<div style="margin-top:4px;">' + listHtml + '</div>';
       }
