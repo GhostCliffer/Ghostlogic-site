@@ -1,9 +1,8 @@
 (function(){
   var isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
   var isNarrow = window.innerWidth <= 1024;
-  if (!isTouch && !isNarrow) return; // На десктопном ПК не меняем ни пикселя
+  if (!isTouch && !isNarrow) return;
 
-  // 1. Скрываем паразитный канвас курсора чёрной дыры на тач-экранах
   if (isTouch) {
     var cvs = document.querySelectorAll('canvas');
     for (var i = 0; i < cvs.length; i++) {
@@ -11,25 +10,22 @@
     }
   }
 
-  // 2. Адаптивные стили: 2 чистых ряда сверху без наложений + нижняя панель ввода
   var st = document.createElement('style');
   st.textContent = [
-    '#top-left { top: 8px !important; left: 8px !important; font-size: 9px !important; gap: 4px !important; max-width: 44vw !important; overflow: hidden !important; }',
+    '#top-left { top: 8px !important; left: 8px !important; font-size: 9px !important; gap: 4px !important; max-width: 44vw !important; overflow: hidden !important; white-space: nowrap !important; }',
     '#top-left .tel-wrap, #tele-wind-bar { display: none !important; }',
     '#top-right { top: 6px !important; right: 6px !important; display: flex !important; gap: 3px !important; }',
     '#top-right .top-btn { padding: 4px 6px !important; font-size: 9px !important; letter-spacing: 0.6px !important; }',
-    '#hud-nav-bar, .nav-hud-bar { top: 36px !important; left: 0 !important; right: 0 !important; width: 100vw !important; transform: none !important; display: flex !important; flex-wrap: nowrap !important; overflow-x: auto !important; -webkit-overflow-scrolling: touch !important; justify-content: flex-start !important; padding: 4px 8px !important; gap: 5px !important; background: rgba(4,10,20,0.72) !important; border-top: 1px solid rgba(110,243,255,0.18) !important; border-bottom: 1px solid rgba(110,243,255,0.18) !important; scrollbar-width: none !important; }',
+    '#hud-nav-bar, .nav-hud-bar { top: 36px !important; left: 0 !important; right: 0 !important; width: 100vw !important; transform: none !important; display: flex !important; flex-wrap: nowrap !important; overflow-x: auto !important; -webkit-overflow-scrolling: touch !important; justify-content: flex-start !important; padding: 4px 8px !important; gap: 5px !important; background: rgba(4,10,20,0.75) !important; border-top: 1px solid rgba(110,243,255,0.2) !important; border-bottom: 1px solid rgba(110,243,255,0.2) !important; scrollbar-width: none !important; }',
     '#hud-nav-bar::-webkit-scrollbar, .nav-hud-bar::-webkit-scrollbar { display: none !important; }',
     '#hud-nav-bar button, .nav-hud-bar button { flex: 0 0 auto !important; padding: 5px 9px !important; font-size: 9px !important; white-space: nowrap !important; }',
     '#top-ether-zone { top: 76px !important; width: 92vw !important; max-width: 92vw !important; }',
     '#ether-a { font-size: 14px !important; line-height: 1.45 !important; max-height: 24vh !important; }',
     '#lore-card { width: 92vw !important; max-width: 92vw !important; bottom: 68px !important; padding: 10px 12px !important; font-size: 11px !important; }',
     '#chat-drawer { width: 92vw !important; max-width: 92vw !important; right: 4vw !important; top: 74px !important; bottom: 66px !important; }'
-  ].join('
-');
+  ].join('\n');
   document.head.appendChild(st);
 
-  // Помечаем панель навигации, если она создана без ID
   setTimeout(function(){
     var btns = document.querySelectorAll('button');
     for (var i = 0; i < btns.length; i++) {
@@ -40,7 +36,6 @@
     }
   }, 400);
 
-  // 3. Удобная нижняя строка быстрого ввода для планшета и телефона
   var mBar = document.createElement('div');
   mBar.id = 'mobile-quick-bar';
   mBar.style.cssText = 'position:fixed;bottom:12px;left:4vw;right:4vw;z-index:99980;display:flex;gap:6px;align-items:center;background:rgba(6,14,28,0.88);border:1px solid rgba(110,243,255,0.45);padding:5px 8px;backdrop-filter:blur(6px);';
