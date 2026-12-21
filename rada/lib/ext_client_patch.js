@@ -1,5 +1,6 @@
 (function(){
-  var isLocal = (location.protocol === 'file:' || /^(127\.|localhost|192\.168\.|10\.)/i.test(location.hostname));
+  var isAndroid = Boolean(window.Capacitor) || /Android/i.test(navigator.userAgent);
+  var isLocal = !isAndroid && (location.protocol === 'file:' || /^(127\.|localhost|192\.168\.|10\.)/i.test(location.hostname));
   if (isLocal) return; // Для локального EXE не делаем ничего — он сам хозяин
 
   var tunnelHost = '';

@@ -1,5 +1,6 @@
 (function(){
-  var isLocal = (location.protocol === 'file:' || /^(127\.|localhost)/i.test(location.hostname));
+  var isAndroid = Boolean(window.Capacitor) || /Android/i.test(navigator.userAgent);
+  var isLocal = !isAndroid && (location.protocol === 'file:' || /^(127\.|localhost)/i.test(location.hostname));
   if (!isLocal) return;
 
   setInterval(function(){
