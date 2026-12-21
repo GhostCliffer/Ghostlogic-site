@@ -12,7 +12,7 @@
   var topRight = document.getElementById('top-right');
   var devBtn = document.createElement('button');
   devBtn.textContent = 'РАЗРАБОТЧИК';
-  devBtn.style.cssText = 'background:rgba(12,26,48,0.85);border:1px solid rgba(110,243,255,0.55);color:#6ef3ff;padding:5px 10px;font-size:10px;letter-spacing:1.4px;cursor:pointer;margin-right:6px;';
+  devBtn.style.cssText = 'background:rgba(12,26,48,0.85);border:1px solid rgba(110,243,255,0.55);color:#6ef3ff;padding:4px 7px;font-size:9px;letter-spacing:1px;cursor:pointer;margin-right:4px;';
   if (topRight) topRight.insertBefore(devBtn, topRight.firstChild);
 
   var panel = document.createElement('div');
