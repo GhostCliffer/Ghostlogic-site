@@ -130,7 +130,7 @@ function tick(){
 }
 applySphereXY(260, 240);
 if (window.radaDesktop && window.radaDesktop.onPos) {
-  window.radaDesktop.onPos(function(p){ applySphereXY(p.x, p.y); });
+  // single source of truth in tick()
 }
 var sx = 280, sy = 250, vx = 0, vy = 0, inputFocused = false;
 inEl.addEventListener('focus', function(){ inputFocused = true; vx = 0; vy = 0; });
@@ -141,7 +141,7 @@ function stepEvadePhysics(){
   if (!window.radaDesktop || !window.radaDesktop.getCursor) return;
   var cur = window.radaDesktop.getCursor();
   if (!cur) return;
-  var dx = sx - cur.x, dy = sy - cur.y;
+  var dpr = window.devicePixelRatio || 1; var dx = sx - (cur.x / dpr), dy = sy - (cur.y / dpr);
   var dist = Math.hypot(dx, dy);
   var W = window.innerWidth, H = window.innerHeight;
   if (dist < 340 && dist > 1) {
@@ -217,7 +217,7 @@ function applySphereXY(cx, cy){
 }
 applySphereXY(260, 240);
 if (window.radaDesktop && window.radaDesktop.onPos) {
-  window.radaDesktop.onPos(function(p){ applySphereXY(p.x, p.y); });
+  // single source of truth in tick()
 }
 var sx = 280, sy = 250, vx = 0, vy = 0, inputFocused = false;
 inEl.addEventListener('focus', function(){ inputFocused = true; vx = 0; vy = 0; });
@@ -228,7 +228,7 @@ function stepEvadePhysics(){
   if (!window.radaDesktop || !window.radaDesktop.getCursor) return;
   var cur = window.radaDesktop.getCursor();
   if (!cur) return;
-  var dx = sx - cur.x, dy = sy - cur.y;
+  var dpr = window.devicePixelRatio || 1; var dx = sx - (cur.x / dpr), dy = sy - (cur.y / dpr);
   var dist = Math.hypot(dx, dy);
   var W = window.innerWidth, H = window.innerHeight;
   if (dist < 340 && dist > 1) {
