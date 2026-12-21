@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<style>
+  html, body { margin:0; padding:0; width:100%; height:100%; background:transparent !important; overflow:hidden; user-select:none; font-family:'Segoe UI',sans-serif; }
+  #sphere-hit { position:absolute; top:20px; left:20px; width:140px; height:140px; border-radius:50%; cursor:grab; pointer-events:auto; display:flex; align-items:center; justify-content:center; }
+  #sphere-hit:active { cursor:grabbing; }
+  canvas { display:block; width:140px; height:140px; pointer-events:none; }
+  #mini-hud { position:absolute; top:166px; left:10px; width:260px; background:rgba(5,12,24,0.9); border:1px solid rgba(110,243,255,0.5); padding:8px 10px; color:#e6f6ff; font-size:11px; display:none; pointer-events:auto; backdrop-filter:blur(6px); }
+  #mini-ans { max-height:90px; overflow-y:auto; margin-bottom:6px; color:#b8e8ff; line-height:1.35; }
+  #mini-row { display:flex; gap:4px; }
+  #mini-in { flex:1; background:rgba(10,24,44,0.9); border:1px solid rgba(110,243,255,0.4); color:#fff; font-size:11px; padding:4px 6px; outline:none; }
+  .m-btn { background:rgba(110,243,255,0.2); border:1px solid rgba(110,243,255,0.55); color:#6ef3ff; font-size:10px; padding:4px 7px; cursor:pointer; }
+</style>
+</head>
+<body>
+<div id="sphere-hit" title="ЛКМ — чат / перетащить • Двойной клик — развернуть космос">
+  <canvas id="c" width="280" height="280"></canvas>
+</div>
+<div id="mini-hud">
+  <div style="display:flex;justify-content:space-between;margin-bottom:4px;font-size:9px;color:#6ef3ff;letter-spacing:1px;">
+    <span>РАДА • ОВЕРЛЕЙ</span>
+    <span id="btn-expand" style="cursor:pointer;color:#ffd68f;">[РАЗВЕРНУТЬ]</span>
+  </div>
+  <div id="mini-ans">Я здесь. Перетащи меня куда удобно или задай вопрос.</div>
+  <div id="mini-row">
+    <input id="mini-in" type="text" placeholder="Спросить..." />
+    <button id="mini-send" class="m-btn">➤</button>
+  </div>
+</div>
+
+<script src="lib/three.min.js"></script>
+<script>
+const hit = document.getElementById('sphere-hit');
+const hud = document.getElementById('mini-hud');
+const ansEl = document.getElementById('mini-ans');
+const inEl = document.getElementById('mini-in');
+
+// Пропускаем клики мимо сферы насквозь к окнам Windows
+function setPassThrough(ignore) {
+  if (window.radaDesktop && window.radaDesktop.setIgnoreMouse) {
+    window.radaDesktop.setIgnoreMouse(ignore);
+  }
+}
+setPassThrough(true);
+
+[hit, hud].forEach(el => {
+  el.addEventListener('mouseenter', () => setPassThrough(false));
+  el.addEventListener('mouseleave', () => { if (!dragging) setPassThrough(true); });
+});
+
+// Перетаскивание сферы по рабочему столу
+let dragging = false, startX = 0, startY = 0, moved = false;
+hit.addEventListener('mousedown', (e) => {
+  dragging = true; moved = false; startX = e.screenX; startY = e.screenY;
+  setPassThrough(false);
+});
+window.addEventListener('mousemove', (e) => {
+  if (!dragging) return;
+  const dx = e.screenX - startX, dy = e.screenY - startY;
+  if (Math.abs(dx) > 2 || Math.abs(dy) > 2) moved = true;
+  startX = e.screenX; startY = e.screenY;
+  if (window.radaDesktop && window.radaDesktop.moveSphere) window.radaDesktop.moveSphere(dx, dy);
+});
+window.addEventListener('mouseup', () => { dragging = false; });
+
+hit.addEventListener('click', () => {
+  if (moved) return;
+  hud.style.display = (hud.style.display === 'none' || !hud.style.display) ? 'block' : 'none';
+  if (hud.style.display === 'block') setTimeout(() => inEl.focus(), 30);
+});
+
+hit.addEventListener('dblclick', () => {
+  if (window.radaDesktop && window.radaDesktop.expandCosmos) window.radaDesktop.expandCosmos();
+});
+document.getElementById('btn-expand').onclick = () => {
+  if (window.radaDesktop && window.radaDesktop.expandCosmos) window.radaDesktop.expandCosmos();
+};
+
+// Лёгкая 3D-сфера Рады на прозрачном фоне
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), alpha: true, antialias: true });
+renderer.setSize(280, 280);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+camera.position.z = 3.4;
+
+const coreGeo = new THREE.IcosahedronGeometry(1.0, 4);
+const coreMat = new THREE.MeshBasicMaterial({ color: 0x45d8ff, wireframe: true, transparent: true, opacity: 0.72 });
+const coreMesh = new THREE.Mesh(coreGeo, coreMat);
+scene.add(coreMesh);
+
+const innerMesh = new THREE.Mesh(
+  new THREE.SphereGeometry(0.68, 24, 24),
+  new THREE.MeshBasicMaterial({ color: 0x0b3a66, transparent: true, opacity: 0.85 })
+);
+scene.add(innerMesh);
+
+let thinking = false;
+function animate() {
+  requestAnimationFrame(animate);
+  const spd = thinking ? 0.045 : 0.012;
+  coreMesh.rotation.y += spd;
+  coreMesh.rotation.x += spd * 0.5;
+  coreMat.color.setHex(thinking ? 0xffb84d : 0x45d8ff);
+  renderer.render(scene, camera);
+}
+animate();
+
+// Связь с локальным сервером 127.0.0.1:8000/ws
+let ws = null;
+function connect() {
+  ws = new WebSocket('ws://127.0.0.1:8000/ws?src=EXE_HOST');
+  ws.onmessage = (ev) => {
+    const d = JSON.parse(ev.data);
+    if (d.type === 'status') { thinking = true; ansEl.textContent = ''; }
+    else if (d.type === 'token') { ansEl.textContent += d.text; ansEl.scrollTop = ansEl.scrollHeight; }
+    else if (d.type === 'done' || d.type === 'error') { thinking = false; }
+  };
+  ws.onclose = () => setTimeout(connect, 2000);
+}
+connect();
+
+function sendMsg() {
+  const txt = inEl.value.trim();
+  if (!txt || !ws || ws.readyState !== 1) return;
+  inEl.value = '';
+  ws.send(JSON.stringify({ text: txt }));
+}
+document.getElementById('mini-send').onclick = sendMsg;
+inEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendMsg(); });
+</script>
+</body>
+</html>
