@@ -119,3 +119,13 @@
   var dirBtn = document.getElementById('ap-open-dir');
   if (dirBtn) dirBtn.onclick = function(){ fetch(localBase + '/api/custom_pack/apply', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ action: 'open_folder' }) }); };
 })();
+
+(function(){
+try {
+var saved = localStorage.getItem('rada_gui_custom');
+if (saved) {
+var bh = document.getElementById('rada-bh-cursor');
+if (bh) bh.style.display = 'none';
+}
+} catch(e){}
+})();
