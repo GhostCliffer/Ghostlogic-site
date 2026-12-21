@@ -17,7 +17,7 @@
 <body>
 <canvas id="c" width="800" height="800"></canvas><div id="sphere-hit" title="ЛКМ — чат / перетащить • Двойной клик — вернуть космос"></div>
 <div id="mini-hud">
-  <div style="display:flex;justify-content:space-between;margin-bottom:4px;font-size:9px;color:#6ef3ff;letter-spacing:1px;"><span>РАДА • ОВЕРЛЕЙ</span><div><span id="btn-test-ov" style="cursor:pointer;color:#ff7b8a;margin-right:8px;">[ТЕСТ]</span><span id="btn-hide-bar" style="cursor:pointer;color:#9ad8f5;margin-right:8px;">[СКРЫТЬ BAR]</span><span id="btn-expand" style="cursor:pointer;color:#ffd68f;">[КОСМОС]</span></div></div>
+  <div style="display:flex;justify-content:space-between;margin-bottom:4px;font-size:9px;color:#6ef3ff;letter-spacing:1px;"><span>РАДА • ОВЕРЛЕЙ</span><div><span id="btn-set-ov" style="cursor:pointer;color:#7ce8ff;margin-right:6px;">[НАСТРОЙКИ]</span><span id="btn-test-ov" style="cursor:pointer;color:#ff7b8a;margin-right:6px;">[ТЕСТ]</span><span id="btn-hide-bar" style="cursor:pointer;color:#9ad8f5;margin-right:6px;">[СКРЫТЬ BAR]</span><span id="btn-expand" style="cursor:pointer;color:#ffd68f;">[КОСМОС]</span></div></div><div id="ov-set-box" style="display:none;margin-bottom:6px;padding:5px 7px;background:rgba(10,24,44,0.85);border:1px solid rgba(110,243,255,0.3);justify-content:space-between;align-items:center;"><span style="color:#bfe8ff;font-size:10px;">Догонялки (уклонение от курсора):</span><button id="btn-evade-tog" type="button" class="m-btn">ВЫКЛ</button></div>
   <div id="mini-ans">Я здесь. Перетащи меня куда удобно или задай вопрос.</div>
   <div id="mini-row"><input id="mini-in" type="text" placeholder="Спросить..." /><button id="mini-send" class="m-btn">➤</button></div>
 </div>
@@ -31,10 +31,23 @@ let dragging = false, startX = 0, startY = 0, moved = false;
 hit.addEventListener('mousedown', (e) => { dragging = true; moved = false; startX = e.screenX; startY = e.screenY; setPassThrough(false); });
 window.addEventListener('mousemove', (e) => { if (!dragging) return; const dx = e.screenX - startX, dy = e.screenY - startY; if (Math.abs(dx) > 2 || Math.abs(dy) > 2) moved = true; startX = e.screenX; startY = e.screenY; if (window.radaDesktop) window.radaDesktop.moveSphere(dx, dy); });
 window.addEventListener('mouseup', () => { dragging = false; });
-hit.addEventListener('click', () => { if (moved) return; hud.style.display = (hud.style.display === 'none' || !hud.style.display) ? 'block' : 'none'; if (hud.style.display === 'block') setTimeout(() => inEl.focus(), 30); });
+hit.addEventListener('click', () => { if (moved) return; hud.style.display = (hud.style.display === 'none' || !hud.style.display) ? 'block' : 'none'; if (window.radaDesktop) window.radaDesktop.setBarOpen(hud.style.display === 'block'); if (hud.style.display === 'block') setTimeout(() => inEl.focus(), 30); });
 hit.addEventListener('dblclick', () => { if (window.radaDesktop) window.radaDesktop.expandCosmos(); });
 document.getElementById('btn-expand').onclick = () => { if (window.radaDesktop) window.radaDesktop.expandCosmos(); };
-document.getElementById('btn-hide-bar').onclick = () => { hud.style.display = 'none'; setPassThrough(true); };
+var evadeOn = false;
+try { evadeOn = localStorage.getItem('rada_evade_mode') === '1'; } catch(e){}
+var evBtn = document.getElementById('btn-evade-tog');
+function applyEvadeState(){
+  if (evBtn) { evBtn.textContent = evadeOn ? 'ВКЛ' : 'ВЫКЛ'; evBtn.style.color = evadeOn ? '#47e89b' : '#ff8c9a'; }
+  if (window.radaDesktop && window.radaDesktop.setEvadeMode) window.radaDesktop.setEvadeMode(evadeOn);
+}
+applyEvadeState();
+document.getElementById('btn-set-ov').onclick = function(){ var b = document.getElementById('ov-set-box'); b.style.display = (b.style.display === 'none') ? 'flex' : 'none'; };
+evBtn.onclick = function(){ evadeOn = !evadeOn; try { localStorage.setItem('rada_evade_mode', evadeOn ? '1' : '0'); } catch(e){} applyEvadeState(); };
+document.getElementById('btn-hide-bar').onclick = () => { hud.style.display = 'none'; if (window.radaDesktop) window.radaDesktop.setBarOpen(false); setPassThrough(true); };
+if (window.radaDesktop && window.radaDesktop.onSummon) {
+  window.radaDesktop.onSummon(function(){ hud.style.display = 'block'; setPassThrough(false); setTimeout(function(){ inEl.focus(); }, 40); });
+}
 
 var renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), alpha: true, antialias: true });
 renderer.setSize(800, 800);
