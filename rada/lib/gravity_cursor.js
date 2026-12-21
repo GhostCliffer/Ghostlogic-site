@@ -2,10 +2,37 @@
   if (Boolean(window.Capacitor) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || ('ontouchstart' in window) || navigator.maxTouchPoints > 0 || window._gravCursorOk) return;
   window._gravCursorOk = true;
 
+  var st = document.createElement('style');
+  st.id = 'rada-gui-cur-style';
+  document.head.appendChild(st);
+
+  var bhEl = document.createElement('div');
+  bhEl.id = 'rada-bh-cursor';
+  bhEl.style.cssText = 'position:fixed;top:0;left:0;width:48px;height:48px;margin-left:-24px;margin-top:-24px;border-radius:50%;pointer-events:none;z-index:999999;will-change:transform;background:radial-gradient(circle, #000 0%, #000 28%, rgba(255,225,165,0.95) 37%, rgba(115,205,255,0.42) 56%, rgba(115,205,255,0) 74%);box-shadow:0 0 12px rgba(115,205,255,0.25);';
+  document.body.appendChild(bhEl);
+
+  window.setRadaGuiCursor = function(mode, customUrl){
+    if (mode === 'custom' && customUrl) {
+      bhEl.style.display = 'none';
+      st.textContent = 'html, body, canvas, *, *::before, *::after { cursor: url("' + customUrl + '") 32 32, auto !important; }';
+      try { localStorage.setItem('rada_gui_cur_mode', 'custom'); localStorage.setItem('rada_gui_cur_url', customUrl); } catch(e){}
+    } else {
+      bhEl.style.display = 'block';
+      st.textContent = 'html, body, canvas, *, *::before, *::after { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://w3.org' width='1' height='1'/%3E") 0 0, none !important; }';
+      try { localStorage.removeItem('rada_gui_cur_mode'); localStorage.removeItem('rada_gui_cur_url'); } catch(e){}
+    }
+  };
+
+  var savedMode = '', savedUrl = '';
+  try { savedMode = localStorage.getItem('rada_gui_cur_mode') || ''; savedUrl = localStorage.getItem('rada_gui_cur_url') || ''; } catch(e){}
+  window.setRadaGuiCursor(savedMode, savedUrl);
+
   window._bhNdc = new THREE.Vector2(0, 0);
   window._bhAsp = innerWidth / Math.max(1, innerHeight);
+  bhEl.style.transform = 'translate3d(' + (innerWidth * 0.5) + 'px,' + (innerHeight * 0.5) + 'px,0)';
 
   function onMove(x, y){
+    if (bhEl.style.display !== 'none') bhEl.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)';
     if (window._bhNdc) window._bhNdc.set((x / Math.max(1, innerWidth)) * 2 - 1, -(y / Math.max(1, innerHeight)) * 2 + 1);
     window._bhAsp = innerWidth / Math.max(1, innerHeight);
   }
@@ -42,7 +69,7 @@
         sh.vertexShader = 'uniform vec2 uBhNdc;\nuniform float uBhAsp;\n' + sh.vertexShader;
         sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n' + glslLens);
       };
-      mat.customProgramCacheKey = function(){ return 'bh_lens_pts_v8'; };
+      mat.customProgramCacheKey = function(){ return 'bh_lens_pts_v9'; };
       mat.needsUpdate = true;
     }
   }
