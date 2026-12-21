@@ -29,7 +29,7 @@ const hit = document.getElementById('sphere-hit'), hud = document.getElementById
 var sx = 280, sy = 250, vx = 0, vy = 0, inputFocused = false, evadeOn = false;
 function setPassThrough(ignore) { if (window.radaDesktop) window.radaDesktop.setIgnoreMouse(ignore); }
 setPassThrough(true);
-[hit, hud].forEach(el => { el.addEventListener('mouseenter', () => setPassThrough(false)); el.addEventListener('mouseleave', () => { if (!dragging) setPassThrough(true); }); });
+[hit, hud].forEach(el => { el.addEventListener('mouseenter', () => { if (!evadeOn || el === hud) setPassThrough(false); }); el.addEventListener('mouseleave', () => { if (!dragging) setPassThrough(true); }); });
 let dragging = false, startX = 0, startY = 0, moved = false;
 hit.addEventListener('mousedown', (e) => { dragging = true; moved = false; startX = e.screenX; startY = e.screenY; vx = 0; vy = 0; setPassThrough(false); });
 window.addEventListener('mousemove', (e) => { if (!dragging) return; const dx = e.screenX - startX, dy = e.screenY - startY; if (Math.abs(dx) > 2 || Math.abs(dy) > 2) moved = true; startX = e.screenX; startY = e.screenY; sx = Math.max(130, Math.min(window.innerWidth - 130, sx + dx)); sy = Math.max(45, Math.min(window.innerHeight - 130, sy + dy)); applySphereXY(sx, sy); });
@@ -116,6 +116,8 @@ var evBtn = document.getElementById('btn-evade-tog');
 try { evadeOn = localStorage.getItem('rada_evade_mode') === '1'; } catch(e){}
 function applyEvadeState(){
   if (evBtn) { evBtn.textContent = evadeOn ? 'ВКЛ' : 'ВЫКЛ'; evBtn.style.color = evadeOn ? '#47e89b' : '#ff8c9a'; }
+  hit.style.pointerEvents = evadeOn ? 'none' : 'auto';
+  if (evadeOn && hud.style.display !== 'block') setPassThrough(true);
   if (window.radaDesktop && window.radaDesktop.setEvadeMode) window.radaDesktop.setEvadeMode(evadeOn);
 }
 applyEvadeState();
