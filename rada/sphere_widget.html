@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <style>
-  html, body { margin:0; padding:0; width:100%; height:100%; background:transparent !important; overflow:hidden; user-select:none; font-family:'Segoe UI',sans-serif; }
-  #sphere-hit { position:fixed; top:150px; left:150px; width:320px; height:320px; border-radius:50%; cursor:grab; pointer-events:auto; z-index:10; }
+  html, body { margin:0; padding:0; width:100vw; height:100vh; background:transparent !important; overflow:hidden; user-select:none; font-family:'Segoe UI',sans-serif; }
+  #sphere-hit { position:fixed; top:100px; left:100px; width:316px; height:316px; border-radius:50%; cursor:grab; pointer-events:auto; z-index:10; }
   #sphere-hit:active { cursor:grabbing; }
-  canvas { position:fixed; top:0; left:0; width:620px; height:620px; transform:translate(-310px,-310px); pointer-events:none; -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,1) 36%, rgba(0,0,0,0) 66%); mask-image: radial-gradient(circle, rgba(0,0,0,1) 36%, rgba(0,0,0,0) 66%); }
-  #mini-hud { position:fixed; top:465px; left:310px; transform:translateX(-50%); width:330px; z-index:20; background:rgba(5,12,24,0.92); border:1px solid rgba(110,243,255,0.5); padding:8px 10px; color:#e6f6ff; font-size:11px; display:none; pointer-events:auto; backdrop-filter:blur(6px); }
+  canvas { position:fixed; top:250px; left:280px; width:620px; height:620px; transform:translate(-310px,-310px); pointer-events:none; -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,1) 36%, rgba(0,0,0,0) 66%); mask-image: radial-gradient(circle, rgba(0,0,0,1) 36%, rgba(0,0,0,0) 66%); }
+  #mini-hud { position:fixed; top:420px; left:280px; transform:translateX(-50%); width:330px; z-index:20; background:rgba(5,12,24,0.92); border:1px solid rgba(110,243,255,0.5); padding:8px 10px; color:#e6f6ff; font-size:11px; display:none; pointer-events:auto; backdrop-filter:blur(6px); }
   #mini-ans { max-height:66px; overflow-y:auto; margin-bottom:6px; color:#b8e8ff; line-height:1.35; }
   #mini-row { display:flex; gap:4px; }
   #mini-in { flex:1; background:rgba(10,24,44,0.9); border:1px solid rgba(110,243,255,0.4); color:#fff; font-size:11px; padding:4px 6px; outline:none; }
@@ -15,39 +15,28 @@
 </style>
 </head>
 <body>
-<canvas id="c" width="800" height="800"></canvas><div id="sphere-hit" title="ЛКМ — чат / перетащить • Двойной клик — вернуть космос"></div>
+<canvas id="c" width="800" height="800"></canvas>
+<div id="sphere-hit" title="ЛКМ — чат / перетащить • Двойной клик — вернуть космос"></div>
 <div id="mini-hud">
-  <div style="display:flex;justify-content:space-between;margin-bottom:4px;font-size:9px;color:#6ef3ff;letter-spacing:1px;"><span>РАДА • ОВЕРЛЕЙ</span><div><span id="btn-set-ov" style="cursor:pointer;color:#7ce8ff;margin-right:6px;">[НАСТРОЙКИ]</span><span id="btn-test-ov" style="cursor:pointer;color:#ff7b8a;margin-right:6px;">[ТЕСТ]</span><span id="btn-hide-bar" style="cursor:pointer;color:#9ad8f5;margin-right:6px;">[СКРЫТЬ BAR]</span><span id="btn-expand" style="cursor:pointer;color:#ffd68f;">[КОСМОС]</span></div></div><div id="ov-set-box" style="display:none;margin-bottom:6px;padding:5px 7px;background:rgba(10,24,44,0.85);border:1px solid rgba(110,243,255,0.3);justify-content:space-between;align-items:center;"><span style="color:#bfe8ff;font-size:10px;">Догонялки (уклонение от курсора):</span><button id="btn-evade-tog" type="button" class="m-btn">ВЫКЛ</button></div>
+  <div style="display:flex;justify-content:space-between;margin-bottom:4px;font-size:9px;color:#6ef3ff;letter-spacing:1px;"><span>РАДА • ОВЕРЛЕЙ</span><div><span id="btn-set-ov" style="cursor:pointer;color:#7ce8ff;margin-right:6px;">[НАСТРОЙКИ]</span><span id="btn-test-ov" style="cursor:pointer;color:#ff7b8a;margin-right:6px;">[ТЕСТ]</span><span id="btn-hide-bar" style="cursor:pointer;color:#9ad8f5;margin-right:6px;">[СКРЫТЬ BAR]</span><span id="btn-expand" style="cursor:pointer;color:#ffd68f;">[КОСМОС]</span></div></div>
+  <div id="ov-set-box" style="display:none;margin-bottom:6px;padding:5px 7px;background:rgba(10,24,44,0.85);border:1px solid rgba(110,243,255,0.3);justify-content:space-between;align-items:center;"><span style="color:#bfe8ff;font-size:10px;">Догонялки + свободный дрейф:</span><button id="btn-evade-tog" type="button" class="m-btn">ВЫКЛ</button></div>
   <div id="mini-ans">Я здесь. Перетащи меня куда удобно или задай вопрос.</div>
   <div id="mini-row"><input id="mini-in" type="text" placeholder="Спросить..." /><button id="mini-send" class="m-btn">➤</button></div>
 </div>
 <script src="lib/three.min.js"></script>
 <script>
 const hit = document.getElementById('sphere-hit'), hud = document.getElementById('mini-hud'), ansEl = document.getElementById('mini-ans'), inEl = document.getElementById('mini-in');
+var sx = 280, sy = 250, vx = 0, vy = 0, inputFocused = false, evadeOn = false;
 function setPassThrough(ignore) { if (window.radaDesktop) window.radaDesktop.setIgnoreMouse(ignore); }
 setPassThrough(true);
 [hit, hud].forEach(el => { el.addEventListener('mouseenter', () => setPassThrough(false)); el.addEventListener('mouseleave', () => { if (!dragging) setPassThrough(true); }); });
 let dragging = false, startX = 0, startY = 0, moved = false;
-hit.addEventListener('mousedown', (e) => { dragging = true; moved = false; startX = e.screenX; startY = e.screenY; setPassThrough(false); });
-window.addEventListener('mousemove', (e) => { if (!dragging) return; const dx = e.screenX - startX, dy = e.screenY - startY; if (Math.abs(dx) > 2 || Math.abs(dy) > 2) moved = true; startX = e.screenX; startY = e.screenY; if (window.radaDesktop) sx = Math.max(120, Math.min(window.innerWidth - 120, sx + dx)); sy = Math.max(120, Math.min(window.innerHeight - 120, sy + dy)); applySphereXY(sx, sy); });
+hit.addEventListener('mousedown', (e) => { dragging = true; moved = false; startX = e.screenX; startY = e.screenY; vx = 0; vy = 0; setPassThrough(false); });
+window.addEventListener('mousemove', (e) => { if (!dragging) return; const dx = e.screenX - startX, dy = e.screenY - startY; if (Math.abs(dx) > 2 || Math.abs(dy) > 2) moved = true; startX = e.screenX; startY = e.screenY; sx = Math.max(130, Math.min(window.innerWidth - 130, sx + dx)); sy = Math.max(130, Math.min(window.innerHeight - 130, sy + dy)); applySphereXY(sx, sy); });
 window.addEventListener('mouseup', () => { dragging = false; });
-hit.addEventListener('click', () => { if (moved) return; hud.style.display = (hud.style.display === 'none' || !hud.style.display) ? 'block' : 'none'; if (window.radaDesktop) window.radaDesktop.setBarOpen(false); if (hud.style.display === 'block') setTimeout(() => inEl.focus(), 30); });
+hit.addEventListener('click', () => { if (moved) return; hud.style.display = (hud.style.display === 'none' || !hud.style.display) ? 'block' : 'none'; if (hud.style.display === 'block') setTimeout(() => inEl.focus(), 30); });
 hit.addEventListener('dblclick', () => { if (window.radaDesktop) window.radaDesktop.expandCosmos(); });
 document.getElementById('btn-expand').onclick = () => { if (window.radaDesktop) window.radaDesktop.expandCosmos(); };
-var evadeOn = false;
-try { evadeOn = localStorage.getItem('rada_evade_mode') === '1'; } catch(e){}
-var evBtn = document.getElementById('btn-evade-tog');
-function applyEvadeState(){
-  if (evBtn) { evBtn.textContent = evadeOn ? 'ВКЛ' : 'ВЫКЛ'; evBtn.style.color = evadeOn ? '#47e89b' : '#ff8c9a'; }
-  if (window.radaDesktop && window.radaDesktop.setEvadeMode) window.radaDesktop.setEvadeMode(evadeOn);
-}
-applyEvadeState();
-document.getElementById('btn-set-ov').onclick = function(){ var b = document.getElementById('ov-set-box'); b.style.display = (b.style.display === 'none') ? 'flex' : 'none'; };
-evBtn.onclick = function(){ evadeOn = !evadeOn; if (evadeOn) { vx = 16; vy = 10; } try { localStorage.setItem('rada_evade_mode', evadeOn ? '1' : '0'); } catch(e){} applyEvadeState(); };
-document.getElementById('btn-hide-bar').onclick = () => { hud.style.display = 'none'; if (window.radaDesktop) window.radaDesktop.setBarOpen(false); setPassThrough(true); };
-if (window.radaDesktop && window.radaDesktop.onSummon) {
-  window.radaDesktop.onSummon(function(){ hud.style.display = 'block'; setPassThrough(false); setTimeout(function(){ inEl.focus(); }, 40); });
-}
 
 var renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), alpha: true, antialias: true });
 renderer.setSize(800, 800);
@@ -109,12 +98,7 @@ var xRings = [{tilt: 0.52, rad: 1.28, sp: 0.32}, {tilt: -0.52, rad: 1.28, sp: -0
   var m = new THREE.PointsMaterial({color:0xd4dce6, size:0.016, transparent:true, opacity:0.68, blending:THREE.AdditiveBlending, depthWrite:false, depthTest:true});
   var pts = new THREE.Points(g, m); pts.rotation.set(1.25, c.tilt, 0); pts.renderOrder = 2; pts.userData = {angs:angs, rads:rads, zs:zs, sp:c.sp, cnt:cnt}; scene.add(pts); return pts;
 });
-var phase = 'calm', cycle = null;
-var cur = {comp:0, blast:0, spin:1, jit:1, col:[0.74,0.82,1.0], haloCol:[0.55,0.62,0.72], op:0.22, singP:0, singA:0};
-var clock = new THREE.Clock(), spinAcc = 0;
-
-function tick(){
-  function applySphereXY(cx, cy){
+function applySphereXY(cx, cy){
   var cEl = renderer.domElement;
   cEl.style.left = Math.round(cx) + 'px';
   cEl.style.top = Math.round(cy) + 'px';
@@ -123,73 +107,74 @@ function tick(){
   hit.style.height = (rPx * 2) + 'px';
   hit.style.left = Math.round(cx - rPx) + 'px';
   hit.style.top = Math.round(cy - rPx) + 'px';
-  var hudTop = Math.min(window.innerHeight - 135, Math.round(cy + rPx + 8));
-  var hudLeft = Math.max(175, Math.min(window.innerWidth - 175, Math.round(cx)));
-  hud.style.left = hudLeft + 'px';
-  hud.style.top = hudTop + 'px';
+  hud.style.left = Math.max(175, Math.min(window.innerWidth - 175, Math.round(cx))) + 'px';
+  hud.style.top = Math.min(window.innerHeight - 135, Math.round(cy + rPx + 8)) + 'px';
 }
-applySphereXY(260, 240);
-if (window.radaDesktop && window.radaDesktop.onPos) {
-  // single source of truth in tick()
+applySphereXY(sx, sy);
+
+var evBtn = document.getElementById('btn-evade-tog');
+try { evadeOn = localStorage.getItem('rada_evade_mode') === '1'; } catch(e){}
+function applyEvadeState(){
+  if (evBtn) { evBtn.textContent = evadeOn ? 'ВКЛ' : 'ВЫКЛ'; evBtn.style.color = evadeOn ? '#47e89b' : '#ff8c9a'; }
+  if (window.radaDesktop && window.radaDesktop.setEvadeMode) window.radaDesktop.setEvadeMode(evadeOn);
 }
-var sx = 280, sy = 250, vx = 0, vy = 0, inputFocused = false;
+applyEvadeState();
+document.getElementById('btn-set-ov').onclick = function(){ var b = document.getElementById('ov-set-box'); b.style.display = (b.style.display === 'none') ? 'flex' : 'none'; };
+evBtn.onclick = function(){ evadeOn = !evadeOn; if (evadeOn) { vx = 14; vy = 9; } try { localStorage.setItem('rada_evade_mode', evadeOn ? '1' : '0'); } catch(e){} applyEvadeState(); };
+document.getElementById('btn-hide-bar').onclick = function(){ hud.style.display = 'none'; if (window.radaDesktop) window.radaDesktop.setBarOpen(false); setPassThrough(true); };
+if (window.radaDesktop && window.radaDesktop.onSummon) {
+  window.radaDesktop.onSummon(function(){ inputFocused = true; vx = 0; vy = 0; hud.style.display = 'block'; setPassThrough(false); setTimeout(function(){ inEl.focus(); }, 40); });
+}
 inEl.addEventListener('focus', function(){ inputFocused = true; vx = 0; vy = 0; });
 inEl.addEventListener('blur', function(){ inputFocused = false; });
 
-function stepEvadePhysics(){
-  if (!evadeOn || inputFocused) { vx *= 0.75; vy *= 0.75; return; }
-  if (!window.radaDesktop || !window.radaDesktop.getCursor) return;
-  var cur = window.radaDesktop.getCursor();
-  if (!cur) return;
-  var dpr = window.devicePixelRatio || 1; var dx = sx - (cur.x / dpr), dy = sy - (cur.y / dpr);
-  var dist = Math.hypot(dx, dy);
+function stepEvadePhysics(t){
+  if (!evadeOn || inputFocused || dragging) { vx *= 0.8; vy *= 0.8; return; }
   var W = window.innerWidth, H = window.innerHeight;
-  if (dist < 340 && dist > 1) {
-    var ratio = (340 - dist) / 340;
-    var force = (0.45 + ratio * ratio) * 18.5;
-    var cx = W * 0.5, cy = H * 0.5;
-    var cLen = Math.max(1, Math.hypot(cx - sx, cy - sy));
-    var toCX = (cx - sx) / cLen, toCY = (cy - sy) / cLen;
-    var edgeProx = Math.max(
-      Math.max(0, (240 - sx) / 240),
-      Math.max(0, (sx - (W - 240)) / 240),
-      Math.max(0, (220 - sy) / 220),
-      Math.max(0, (sy - (H - 220)) / 220)
-    );
-    vx += (dx / dist) * force * (1 - edgeProx * 0.65) + toCX * force * (0.35 + edgeProx * 1.4);
-    vy += (dy / dist) * force * (1 - edgeProx * 0.65) + toCY * force * (0.35 + edgeProx * 1.4);
+  vx += Math.sin(t * 0.45) * 0.14 + Math.cos(t * 0.23) * 0.08;
+  vy += Math.cos(t * 0.38) * 0.14 + Math.sin(t * 0.19) * 0.08;
+  if (window.radaDesktop && window.radaDesktop.getCursor) {
+    var cur = window.radaDesktop.getCursor();
+    if (cur) {
+      var dpr = window.devicePixelRatio || 1;
+      var dx = sx - (cur.x / dpr), dy = sy - (cur.y / dpr), dist = Math.hypot(dx, dy);
+      if (dist < 340 && dist > 1) {
+        var ratio = (340 - dist) / 340, force = (0.5 + ratio * ratio) * 19.0;
+        var cx = W * 0.5, cy = H * 0.5, cLen = Math.max(1, Math.hypot(cx - sx, cy - sy));
+        var edgeProx = Math.max(Math.max(0,(240-sx)/240), Math.max(0,(sx-(W-240))/240), Math.max(0,(220-sy)/220), Math.max(0,(sy-(H-220))/220));
+        vx += (dx / dist) * force * (1 - edgeProx * 0.65) + ((cx - sx) / cLen) * force * (0.35 + edgeProx * 1.45);
+        vy += (dy / dist) * force * (1 - edgeProx * 0.65) + ((cy - sy) / cLen) * force * (0.35 + edgeProx * 1.45);
+      }
+    }
   }
-  vx *= 0.90; vy *= 0.90;
-  if (Math.abs(vx) > 0.2 || Math.abs(vy) > 0.2) {
-    sx += vx; sy += vy;
-    var pad = 135;
-    if (sx < pad) { sx = pad; vx = Math.abs(vx) * 0.6 + 5; }
-    if (sx > W - pad) { sx = W - pad; vx = -Math.abs(vx) * 0.6 - 5; }
-    if (sy < pad) { sy = pad; vy = Math.abs(vy) * 0.6 + 5; }
-    if (sy > H - pad) { sy = H - pad; vy = -Math.abs(vy) * 0.6 - 5; }
-    applySphereXY(sx, sy);
-  }
+  vx *= 0.91; vy *= 0.91; sx += vx; sy += vy;
+  var pad = 135;
+  if (sx < pad) { sx = pad; vx = Math.abs(vx) * 0.6 + 4; }
+  if (sx > W - pad) { sx = W - pad; vx = -Math.abs(vx) * 0.6 - 4; }
+  if (sy < pad) { sy = pad; vy = Math.abs(vy) * 0.6 + 4; }
+  if (sy > H - pad) { sy = H - pad; vy = -Math.abs(vy) * 0.6 - 4; }
+  applySphereXY(sx, sy);
 }
-requestAnimationFrame(tick);
-  stepEvadePhysics();
+
+var phase = 'calm', cycle = null, clock = new THREE.Clock(), spinAcc = 0;
+var cur = {comp:0, blast:0, spin:1, jit:1, col:[0.74,0.82,1.0], haloCol:[0.55,0.62,0.72], op:0.22, singP:0, singA:0};
+function tick(){
+  requestAnimationFrame(tick);
   var dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  stepEvadePhysics(t);
   var tComp = 0, tBlast = 0, tSpin = 1.0, tJit = 1.0, tCol = [0.92,0.95,1.0], tHalo = [0.55,0.62,0.72], tOp = 0.68, tSingP = 0.0, tSingA = 0.0;
   if (phase === 'think' && cycle){
     var el = (performance.now() - cycle.start) / 1000;
-    if (el < 2.5){ tComp = 1.0; tBlast = 0.0; tSpin = 6.5; tJit = 3.5; tCol = [0.95,0.88,0.92]; tHalo = [0.55,0.02,0.12]; tOp = 0.48; tSingP = 1.0; tSingA = 1.0; }
+    if (el < 2.5){ tComp = 1.0; tSpin = 6.5; tJit = 3.5; tCol = [0.95,0.88,0.92]; tHalo = [0.55,0.02,0.12]; tOp = 0.48; tSingP = 1.0; tSingA = 1.0; }
     else { tComp = 0.22; tBlast = 1.25 + 0.30*Math.sin(t*7.5); tSpin = 6.2; tJit = 4.2; tCol = [0.95,0.88,0.90]; tHalo = [0.78,0.02,0.08]; tOp = 0.62; tSingP = 1.0; tSingA = 1.0; }
-  } else if (phase === 'answer'){
-    tComp = 0.0; tBlast = 0.0; tSpin = 1.4; tJit = 1.3; tCol = [0.88,0.95,1.0]; tHalo = [0.45,0.72,1.0]; tOp = 0.58; tSingP = 0.35; tSingA = 0.0;
-  }
+  } else if (phase === 'answer'){ tSpin = 1.4; tJit = 1.3; tCol = [0.88,0.95,1.0]; tHalo = [0.45,0.72,1.0]; tOp = 0.58; tSingP = 0.35; }
   var k = 1 - Math.exp(-dt * 2.6);
-  cur.comp += (tComp - cur.comp)*k; cur.blast += (tBlast - cur.blast)*k; cur.spin += (tSpin - cur.spin)*k; cur.jit += (tJit - cur.jit)*k; cur.op += (tOp - cur.op)*k;
-  cur.singP += (tSingP - cur.singP)*k; cur.singA += (tSingA - cur.singA)*k;
+  cur.comp += (tComp - cur.comp)*k; cur.blast += (tBlast - cur.blast)*k; cur.spin += (tSpin - cur.spin)*k; cur.jit += (tJit - cur.jit)*k; cur.op += (tOp - cur.op)*k; cur.singP += (tSingP - cur.singP)*k; cur.singA += (tSingA - cur.singA)*k;
   for (var c=0;c<3;c++){ cur.col[c] += (tCol[c]-cur.col[c])*k; cur.haloCol[c] += (tHalo[c]-cur.haloCol[c])*k; }
   spinAcc += dt * 0.14 * cur.spin;
-  uni.uTime.value = t; uni.uSpin.value = spinAcc; uni.uCompress.value = cur.comp; uni.uBlast.value = cur.blast;
-  uni.uJitter.value = cur.jit; uni.uOpacity.value = cur.op; uni.uColor.value.setRGB(cur.col[0], cur.col[1], cur.col[2]);
+  uni.uTime.value = t; uni.uSpin.value = spinAcc; uni.uCompress.value = cur.comp; uni.uBlast.value = cur.blast; uni.uJitter.value = cur.jit; uni.uOpacity.value = cur.op; uni.uColor.value.setRGB(cur.col[0], cur.col[1], cur.col[2]);
   coreSingularity.material.uniforms.uT.value = t; coreSingularity.material.uniforms.uPower.value = cur.singP; coreSingularity.material.uniforms.uAgg.value = cur.singA;
-  var sh = 1 - 0.72*cur.comp + 0.55*cur.blast; var sOcc = Math.max(0.01, (1 - 0.85*cur.comp) * (1 - cur.blast)); occluder.scale.set(sOcc, sOcc, sOcc);
+  var sh = 1 - 0.72*cur.comp + 0.55*cur.blast, sOcc = Math.max(0.01, (1 - 0.85*cur.comp) * (1 - cur.blast)); occluder.scale.set(sOcc, sOcc, sOcc);
   rim.scale.set(R*2.02*sh, R*2.02*sh, 1); rim.material.opacity = Math.max(0.0, 0.58 * (1.0 - cur.comp * 0.92 - cur.blast * 1.4));
   halo.scale.set(R*3.1*(1 + cur.blast*0.8), R*3.1*(1 + cur.blast*0.8), 1); halo.material.color.setRGB(cur.haloCol[0], cur.haloCol[1], cur.haloCol[2]); halo.material.opacity = 0.26 + cur.blast*0.28;
   xRings.forEach(function(pts){
@@ -201,82 +186,18 @@ requestAnimationFrame(tick);
   });
   renderer.render(scene, camera);
 }
-function applySphereXY(cx, cy){
-  var cEl = renderer.domElement;
-  cEl.style.left = Math.round(cx) + 'px';
-  cEl.style.top = Math.round(cy) + 'px';
-  var rPx = 158;
-  hit.style.width = (rPx * 2) + 'px';
-  hit.style.height = (rPx * 2) + 'px';
-  hit.style.left = Math.round(cx - rPx) + 'px';
-  hit.style.top = Math.round(cy - rPx) + 'px';
-  var hudTop = Math.min(window.innerHeight - 135, Math.round(cy + rPx + 8));
-  var hudLeft = Math.max(175, Math.min(window.innerWidth - 175, Math.round(cx)));
-  hud.style.left = hudLeft + 'px';
-  hud.style.top = hudTop + 'px';
-}
-applySphereXY(260, 240);
-if (window.radaDesktop && window.radaDesktop.onPos) {
-  // single source of truth in tick()
-}
-var sx = 280, sy = 250, vx = 0, vy = 0, inputFocused = false;
-inEl.addEventListener('focus', function(){ inputFocused = true; vx = 0; vy = 0; });
-inEl.addEventListener('blur', function(){ inputFocused = false; });
-
-function stepEvadePhysics(){
-  if (!evadeOn || inputFocused) { vx *= 0.75; vy *= 0.75; return; }
-  if (!window.radaDesktop || !window.radaDesktop.getCursor) return;
-  var cur = window.radaDesktop.getCursor();
-  if (!cur) return;
-  var dpr = window.devicePixelRatio || 1; var dx = sx - (cur.x / dpr), dy = sy - (cur.y / dpr);
-  var dist = Math.hypot(dx, dy);
-  var W = window.innerWidth, H = window.innerHeight;
-  if (dist < 340 && dist > 1) {
-    var ratio = (340 - dist) / 340;
-    var force = (0.45 + ratio * ratio) * 18.5;
-    var cx = W * 0.5, cy = H * 0.5;
-    var cLen = Math.max(1, Math.hypot(cx - sx, cy - sy));
-    var toCX = (cx - sx) / cLen, toCY = (cy - sy) / cLen;
-    var edgeProx = Math.max(
-      Math.max(0, (240 - sx) / 240),
-      Math.max(0, (sx - (W - 240)) / 240),
-      Math.max(0, (220 - sy) / 220),
-      Math.max(0, (sy - (H - 220)) / 220)
-    );
-    vx += (dx / dist) * force * (1 - edgeProx * 0.65) + toCX * force * (0.35 + edgeProx * 1.4);
-    vy += (dy / dist) * force * (1 - edgeProx * 0.65) + toCY * force * (0.35 + edgeProx * 1.4);
-  }
-  vx *= 0.90; vy *= 0.90;
-  if (Math.abs(vx) > 0.2 || Math.abs(vy) > 0.2) {
-    sx += vx; sy += vy;
-    var pad = 135;
-    if (sx < pad) { sx = pad; vx = Math.abs(vx) * 0.6 + 5; }
-    if (sx > W - pad) { sx = W - pad; vx = -Math.abs(vx) * 0.6 - 5; }
-    if (sy < pad) { sy = pad; vy = Math.abs(vy) * 0.6 + 5; }
-    if (sy > H - pad) { sy = H - pad; vy = -Math.abs(vy) * 0.6 - 5; }
-    applySphereXY(sx, sy);
-  }
-}
 requestAnimationFrame(tick);
 
 var ws = null;
 function connect() {
   ws = new WebSocket('ws://127.0.0.1:8000/ws?src=EXE_HOST');
-  ws.onmessage = function(ev){
-    var d = JSON.parse(ev.data);
-    if (d.type === 'status') { phase = 'think'; if (!cycle) cycle = {start: performance.now()}; ansEl.textContent = ''; }
-    else if (d.type === 'token') { if (phase === 'think') phase = 'answer'; ansEl.textContent += d.text; ansEl.scrollTop = ansEl.scrollHeight; }
-    else if (d.type === 'done' || d.type === 'error') { setTimeout(function(){ phase = 'calm'; cycle = null; }, 500); }
-  };
+  ws.onmessage = function(ev){ var d = JSON.parse(ev.data); if (d.type === 'status') { phase = 'think'; if (!cycle) cycle = {start: performance.now()}; ansEl.textContent = ''; } else if (d.type === 'token') { if (phase === 'think') phase = 'answer'; ansEl.textContent += d.text; ansEl.scrollTop = ansEl.scrollHeight; } else if (d.type === 'done' || d.type === 'error') { setTimeout(function(){ phase = 'calm'; cycle = null; }, 500); } };
   ws.onclose = function(){ setTimeout(connect, 2000); };
 }
 connect();
-
 document.getElementById('btn-test-ov').onclick = function(){ phase = 'think'; cycle = {start: performance.now()}; ansEl.textContent = '[ТЕСТ ОРИГИНАЛЬНОЙ АГРЕССИИ И ВЫБРОСА]'; setTimeout(function(){ phase = 'answer'; setTimeout(function(){ phase = 'calm'; cycle = null; }, 2200); }, 4200); };
 function sendMsg() { var txt = inEl.value.trim(); if (!txt || !ws || ws.readyState !== 1) return; inEl.value = ''; phase = 'think'; cycle = {start: performance.now()}; ws.send(JSON.stringify({ text: txt })); }
 document.getElementById('mini-send').onclick = sendMsg;
-inEl.addEventListener('focus', function(){ if (window.radaDesktop) window.radaDesktop.setBarOpen(true); });
-inEl.addEventListener('blur', function(){ if (window.radaDesktop) window.radaDesktop.setBarOpen(false); });
 inEl.addEventListener('keydown', function(e){ if (e.key === 'Enter') { inEl.blur(); sendMsg(); } });
 </script>
 </body>
