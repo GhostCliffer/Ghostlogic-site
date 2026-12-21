@@ -44,7 +44,8 @@
           var pingFn = function(){ OrigFetch('https://' + tunnelHost + '/client_ping', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({cid: cid, source: /Android/i.test(navigator.userAgent) ? 'ANDROID_APK' : 'WEB_BROWSER'}) }).catch(function(){}); };
           pingFn(); setInterval(pingFn, 5000);
           // Переподключаем штатный WebSocket чата, если в index.html есть функция connect()
-          if (typeof window.connect === 'function') window.connect();
+          if (window.ws) { try { window.ws.onclose = null; window.ws.close(); } catch(e){} }
+          if (typeof window.connectWS === 'function') window.connectWS();
         }
       }
     } catch(e){}
