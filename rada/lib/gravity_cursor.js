@@ -2,25 +2,11 @@
   if (Boolean(window.Capacitor) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || ('ontouchstart' in window) || navigator.maxTouchPoints > 0 || window._gravCursorOk) return;
   window._gravCursorOk = true;
 
-  var st = document.createElement('style');
-  st.textContent = 'html, body, canvas, *, *::before, *::after, input, textarea, button, a, select { cursor: none !important; }';
-  document.head.appendChild(st);
-  document.documentElement.style.cursor = 'none';
-
-  // Мгновенный аппаратный курсор-дыра (translate3d прямо в pointermove — 0 мс задержки)
-  var bhEl = document.createElement('div');
-  bhEl.id = 'rada-bh-cursor';
-  bhEl.style.cssText = 'position:fixed;top:0;left:0;width:48px;height:48px;margin-left:-24px;margin-top:-24px;border-radius:50%;pointer-events:none;z-index:999999;will-change:transform;background:radial-gradient(circle, #000 0%, #000 28%, rgba(255,225,165,0.95) 37%, rgba(115,205,255,0.42) 56%, rgba(115,205,255,0) 74%);box-shadow:0 0 12px rgba(115,205,255,0.25);';
-  document.body.appendChild(bhEl);
-
-  window._bhNdc = new THREE.Vector2(0, 0);
-  window._bhAsp = innerWidth / Math.max(1, innerHeight);
-  var mx = innerWidth * 0.5, my = innerHeight * 0.5;
-  bhEl.style.transform = 'translate3d(' + mx + 'px,' + my + 'px,0)';
+  
 
   function onMove(x, y){
     mx = x; my = y;
-    bhEl.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)';
+    
     window._bhNdc.set((x / Math.max(1, innerWidth)) * 2 - 1, -(y / Math.max(1, innerHeight)) * 2 + 1);
     window._bhAsp = innerWidth / Math.max(1, innerHeight);
     if (document.body && document.body.style.cursor !== 'none') document.body.style.cursor = 'none';
