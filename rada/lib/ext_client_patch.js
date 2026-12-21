@@ -32,6 +32,7 @@
       var clean = hd.host.replace(/^https?:\/\//i,'').replace(/^wss?:\/\//i,'').replace(/\/+$/,'');
       if (clean && clean !== tunnelHost) {
         tunnelHost = clean;
+        window.__RADA_TUNNEL_HOST__ = clean;
         // Проверяем живость туннеля и принудительно будим чат-соединение
         var chk = await OrigFetch('https://' + tunnelHost + '/health', { cache: 'no-store' });
         if (chk.ok) {

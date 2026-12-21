@@ -323,9 +323,10 @@ var elEther = document.getElementById('ether'), elEthQ = document.getElementById
 var elChat = document.getElementById('chat'), phase = 'calm', cycle = null, etherTimer = null, typeTimer = null;
 function setStatus(st, text){ elDot.className = st; elAct.textContent = text; }
 
-var ws = null;
-function connectWS(){
-  try { ws = new WebSocket('ws://' + (location.hostname || 'localhost') + ':8000/ws'); } catch(e){ setStatus('', 'ядро не в сети'); return; }
+window.ws = null;
+window.connectWS = function connectWS(){
+  var wsUrl = window.__RADA_TUNNEL_HOST__ ? ('wss://' + window.__RADA_TUNNEL_HOST__ + '/ws?src=WEB_GUEST') : ('ws://' + (location.hostname || 'localhost') + ':8000/ws');
+  try { window.ws = ws = new WebSocket(wsUrl); } catch(e){ setStatus('', 'ядро не в сети'); return; }
   ws.onopen = function(){ if (phase==='calm') setStatus('online', 'ожидание'); };
   ws.onmessage = function(e){
     var ev; try { ev = JSON.parse(e.data); } catch(err){ return; }
