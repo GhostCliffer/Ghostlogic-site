@@ -115,7 +115,7 @@
     listEl.innerHTML = '<div style="text-align:center;color:#8cb2d8;padding:24px;">Сканирование папок...</div>';
     fetch(getApiBase() + '/api/custom_pack', { cache: 'no-store' })
       .then(function(r){ return r.json(); })
-      .then(function(d){ packData = d || { pc: [], mobile: [] }; renderList(); })
+      .then(function(d){ if (!d || !Array.isArray(d.pc)) { listEl.innerHTML = '<div style="text-align:center;color:#ff8c9a;padding:20px;">Старый сервер без роута. Перезапусти РАДУ.</div>'; return; } packData = d; renderList(); })
       .catch(function(){ setTimeout(loadPack, 1200); });
   }
 
