@@ -166,8 +166,8 @@ function stepEvadePhysics(t){
   }
 
   // Если курсор подошёл ближе 290px — озорно выбираем новую точку в дальней от курсора части экрана
-  if (distToCursor < 290) {
-    if (!navTarget.evading || Math.hypot(navTarget.x - curX, navTarget.y - curY) < 320) {
+  if (distToCursor < 360) {
+    if (!navTarget.evading || Math.hypot(navTarget.x - curX, navTarget.y - curY) < 420) {
       pickFreeWaypoint(curX, curY);
       navTarget.evading = true;
       navTarget.nextPick = t + 2.2;
@@ -183,10 +183,10 @@ function stepEvadePhysics(t){
   // Плавное руление к целевой точке (спокойное парение без курсора, грациозный вираж при уклонении)
   var toX = navTarget.x - sx, toY = navTarget.y - sy;
   var dGoal = Math.max(1, Math.hypot(toX, toY));
-  var maxSpd = navTarget.evading ? 9.5 : 1.75;
-  var steer = navTarget.evading ? 0.11 : 0.035;
-  var desiredVx = (toX / dGoal) * Math.min(maxSpd, dGoal * 0.045);
-  var desiredVy = (toY / dGoal) * Math.min(maxSpd, dGoal * 0.045);
+  var maxSpd = navTarget.evading ? 17.5 : 1.75;
+  var steer = navTarget.evading ? 0.22 : 0.035;
+  var desiredVx = (toX / dGoal) * Math.min(maxSpd, dGoal * (navTarget.evading ? 0.085 : 0.045));
+  var desiredVy = (toY / dGoal) * Math.min(maxSpd, dGoal * (navTarget.evading ? 0.085 : 0.045));
 
   vx += (desiredVx - vx) * steer;
   vy += (desiredVy - vy) * steer;
