@@ -128,35 +128,75 @@ if (window.radaDesktop && window.radaDesktop.onSummon) {
 inEl.addEventListener('focus', function(){ inputFocused = true; vx = 0; vy = 0; });
 inEl.addEventListener('blur', function(){ inputFocused = false; });
 
+var navTarget = { x: 420, y: 280, nextPick: 0, evading: false };
+
+function pickFreeWaypoint(avoidX, avoidY){
+  var W = window.innerWidth, H = window.innerHeight;
+  var padX = 140, padTop = 75, padBot = 140;
+  var bestX = W * 0.5, bestY = H * 0.45, bestScore = -1;
+  for (var i = 0; i < 12; i++) {
+    var cx = padX + Math.random() * Math.max(100, W - padX * 2);
+    var cy = padTop + Math.random() * Math.max(100, H - padTop - padBot);
+    var dCursor = (avoidX !== null) ? Math.hypot(cx - avoidX, cy - avoidY) : 500;
+    var dSelf = Math.hypot(cx - sx, cy - sy);
+    var score = dCursor * 1.4 + Math.min(dSelf, 450) * 0.5;
+    if (score > bestScore) { bestScore = score; bestX = cx; bestY = cy; }
+  }
+  navTarget.x = bestX;
+  navTarget.y = bestY;
+}
+
 function stepEvadePhysics(t){
   var isBarVisible = (hud.style.display === 'block');
-  if (!evadeOn || inputFocused || dragging || isBarVisible) { vx *= 0.78; vy *= 0.78; return; }
+  if (!evadeOn || inputFocused || dragging || isBarVisible) {
+    vx *= 0.85; vy *= 0.85;
+    return;
+  }
   var W = window.innerWidth, H = window.innerHeight;
-  vx += Math.sin(t * 0.45) * 0.16 + Math.cos(t * 0.23) * 0.09;
-  vy += Math.cos(t * 0.38) * 0.16 + Math.sin(t * 0.19) * 0.09;
+  var curX = null, curY = null, distToCursor = 9999;
+
   if (window.radaDesktop && window.radaDesktop.getCursor) {
     var cur = window.radaDesktop.getCursor();
     if (cur) {
       var dpr = window.devicePixelRatio || 1;
-      var dx = sx - (cur.x / dpr), dy = sy - (cur.y / dpr), dist = Math.hypot(dx, dy);
-      if (dist < 340 && dist > 1) {
-        var ratio = (340 - dist) / 340, force = (0.55 + ratio * ratio) * 19.5;
-        var cx = W * 0.5, cy = H * 0.5, cLen = Math.max(1, Math.hypot(cx - sx, cy - sy));
-        var edgeProx = Math.max(Math.max(0,(160-sx)/160), Math.max(0,(sx-(W-160))/160), Math.max(0,(110-sy)/110), Math.max(0,(sy-(H-140))/140));
-        vx += (dx / dist) * force * (1 - edgeProx * 0.65) + ((cx - sx) / cLen) * force * (0.35 + edgeProx * 1.45);
-        vy += (dy / dist) * force * (1 - edgeProx * 0.65) + ((cy - sy) / cLen) * force * (0.35 + edgeProx * 1.45);
-      }
+      curX = cur.x / dpr;
+      curY = cur.y / dpr;
+      distToCursor = Math.hypot(sx - curX, sy - curY);
     }
   }
-  vx *= 0.91; vy *= 0.91; sx += vx; sy += vy;
-  var padX = 95, padTop = 45, padBot = 95;
-  if (sx < padX) { sx = padX; vx = Math.abs(vx) * 0.6 + 4; }
-  if (sx > W - padX) { sx = W - padX; vx = -Math.abs(vx) * 0.6 - 4; }
-  if (sy < padTop) { sy = padTop; vy = Math.abs(vy) * 0.6 + 4; }
-  if (sy > H - padBot) { sy = H - padBot; vy = -Math.abs(vy) * 0.6 - 4; }
+
+  // Если курсор подошёл ближе 290px — озорно выбираем новую точку в дальней от курсора части экрана
+  if (distToCursor < 290) {
+    if (!navTarget.evading || Math.hypot(navTarget.x - curX, navTarget.y - curY) < 320) {
+      pickFreeWaypoint(curX, curY);
+      navTarget.evading = true;
+      navTarget.nextPick = t + 2.2;
+    }
+  } else {
+    navTarget.evading = false;
+    if (t >= navTarget.nextPick || Math.hypot(navTarget.x - sx, navTarget.y - sy) < 45) {
+      pickFreeWaypoint(curX, curY);
+      navTarget.nextPick = t + 3.5 + Math.random() * 2.5;
+    }
+  }
+
+  // Плавное руление к целевой точке (спокойное парение без курсора, грациозный вираж при уклонении)
+  var toX = navTarget.x - sx, toY = navTarget.y - sy;
+  var dGoal = Math.max(1, Math.hypot(toX, toY));
+  var maxSpd = navTarget.evading ? 9.5 : 1.75;
+  var steer = navTarget.evading ? 0.11 : 0.035;
+  var desiredVx = (toX / dGoal) * Math.min(maxSpd, dGoal * 0.045);
+  var desiredVy = (toY / dGoal) * Math.min(maxSpd, dGoal * 0.045);
+
+  vx += (desiredVx - vx) * steer;
+  vy += (desiredVy - vy) * steer;
+  sx += vx;
+  sy += vy;
+
+  sx = Math.max(115, Math.min(W - 115, sx));
+  sy = Math.max(55, Math.min(H - 115, sy));
   applySphereXY(sx, sy);
 }
-
 var phase = 'calm', cycle = null, clock = new THREE.Clock(), spinAcc = 0;
 var cur = {comp:0, blast:0, spin:1, jit:1, col:[0.74,0.82,1.0], haloCol:[0.55,0.62,0.72], op:0.22, singP:0, singA:0};
 function tick(){
