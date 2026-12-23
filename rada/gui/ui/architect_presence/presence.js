@@ -12,22 +12,18 @@
   document.body.appendChild(badge);
   function setOnline(hostUrl){
     var clean = hostUrl.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
-    var changed = (window.__RADA_TUNNEL_HOST__ !== clean);
     window.__RADA_TUNNEL_HOST__ = clean;
     badge.style.color = '#47e89b';
     badge.style.textShadow = '0 2px 0 #07111e,0 0 14px rgba(71,232,155,0.85)';
     badge.textContent = 'АРХИТЕКТОР В СЕТИ • МОЖНО ПОЛУЧАТЬ ОТВЕТ';
-    if ((changed || !window.ws || window.ws.readyState > 1) && typeof window.connectWS === 'function') {
-      try { if (window.ws) window.ws.close(); } catch(e){}
-      window.connectWS();
-    }
+    var dot = document.getElementById('dot');
+    if (dot && !dot.classList.contains('busy')) dot.classList.add('online');
   }
   function setOffline(){
     window.__RADA_TUNNEL_HOST__ = '';
     badge.style.color = '#ff7b89';
     badge.style.textShadow = '0 2px 0 #07111e,0 0 12px rgba(255,90,110,0.65)';
     badge.textContent = 'АРХИТЕКТОР НЕ В СЕТИ • СОЕДИНЕНИЕ НЕВОЗМОЖНО';
-    try { if (window.ws) window.ws.close(); } catch(e){}
     var dot = document.getElementById('dot');
     if (dot) dot.classList.remove('online');
   }
@@ -48,4 +44,58 @@
   }
   checkArchitect();
   setInterval(checkArchitect, 4000);
+
+  var chatInput = document.getElementById('chat');
+  if (chatInput) {
+    chatInput.addEventListener('keydown', function(e){
+      if (e.key !== 'Enter' || e.shiftKey) return;
+      var txt = (chatInput.value || '').trim();
+      if (!txt) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      chatInput.value = '';
+      var histEl = document.getElementById('chat-hist');
+      var ether = document.getElementById('ether');
+      var eq = document.getElementById('ether-q');
+      var ea = document.getElementById('ether-a');
+      var dot = document.getElementById('dot');
+      if (histEl) {
+        var uDiv = document.createElement('div');
+        uDiv.className = 'msg-u';
+        uDiv.innerHTML = '<span>ВЫ</span>' + txt.replace(/</g, '&lt;');
+        histEl.appendChild(uDiv);
+        histEl.scrollTop = histEl.scrollHeight;
+      }
+      if (eq) eq.textContent = txt;
+      if (ea) ea.textContent = '...';
+      if (ether) ether.classList.add('show');
+      if (!window.__RADA_TUNNEL_HOST__) {
+        if (ea) ea.textContent = 'Архитектор не в сети. Соединение невозможно.';
+        return;
+      }
+      if (dot) { dot.classList.remove('online'); dot.classList.add('busy'); }
+      fetch('https://' + window.__RADA_TUNNEL_HOST__ + '/api/chat_sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: txt })
+      })
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if (dot) { dot.classList.remove('busy'); dot.classList.add('online'); }
+        var ans = (d && d.reply) ? d.reply : ('[Ошибка] ' + ((d && d.error) || 'нет ответа'));
+        if (ea) ea.textContent = ans;
+        if (histEl) {
+          var rDiv = document.createElement('div');
+          rDiv.className = 'msg-r';
+          rDiv.innerHTML = '<span>РАДА</span>' + ans.replace(/</g, '&lt;');
+          histEl.appendChild(rDiv);
+          histEl.scrollTop = histEl.scrollHeight;
+        }
+      })
+      .catch(function(){
+        if (dot) dot.classList.remove('busy');
+        if (ea) ea.textContent = 'Связь с Архитектором прервана.';
+      });
+    }, true);
+  }
 })();
