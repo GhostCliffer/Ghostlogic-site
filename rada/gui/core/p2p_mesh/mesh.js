@@ -18,6 +18,25 @@
     if (s.logs.length > 40) s.logs.pop();
   }
 
+      window.applyHotMeshCure = function(plan){
+    var list = window.__RADA_MESH_CLIENTS__ || [];
+    var ka = Number(plan && plan.keepalive_sec) || 5;
+    var hoSec = Number(plan && plan.handover_sec) || 13;
+    if (window._radaHandoverTimer) clearInterval(window._radaHandoverTimer);
+    function rotateNow(){
+      list.forEach(function(c){
+        if (c && c.options) {
+          c.options.keepalive = ka;
+          c.options.reschedulePings = false;
+          c.options.clientId = 'rada_ho_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+          try { c._silentRotate = true; c.end(true, function(){ c.reconnect(); }); } catch(e){}
+        }
+      });
+    }
+    rotateNow();
+    window._radaHandoverTimer = setInterval(rotateNow, hoSec * 1000);
+    pushMeshLog('OK', 'Эстафетный щит [' + (plan && plan.method_id ? plan.method_id : 'HO') + '] активен (ротация каждые ' + hoSec + 'с)');
+  };
   function bootMesh(){
     if (!window.mqtt || typeof window.mqtt.connect !== 'function') { setTimeout(bootMesh, 200); return; }
 
@@ -41,7 +60,7 @@
           var cid = 'rada_host_' + b.name + '_' + Date.now().toString(36) + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
           var cl = window.mqtt.connect(b.url, {
             clientId: cid,
-            protocolVersion: 4, clean: true, reschedulePings: false, keepalive: 5, connectTimeout: 15000,
+            protocolVersion: 4, clean: true, reschedulePings: false, keepalive: 45, connectTimeout: 15000,
             reconnectPeriod: 1500,
             will: { topic: TOPIC_PRESENCE, payload: JSON.stringify({ status: 'offline', ts: Date.now() }), qos: 0, retain: true }
           });
@@ -55,7 +74,7 @@
           cl.on('close', function(){
             window.__RADA_ACTIVE_BROKERS__ = window.__RADA_ACTIVE_BROKERS__.filter(function(x){ return x !== b.name; });
             window.__RADA_P2P_HOST_READY__ = window.__RADA_ACTIVE_BROKERS__.length > 0;
-            pushMeshLog('WARN', 'Узел ' + b.name + ' разорвал соединение, переподключение...');
+            if (!cl._silentRotate) pushMeshLog('WARN', 'Узел ' + b.name + ' разорвал соединение, переподключение...'); cl._silentRotate = false;
           });
           cl.on('error', function(err){
             window.__RADA_MESH_STATS__.errors++;
@@ -236,7 +255,7 @@
       try {
         var cl = window.mqtt.connect(b.url, {
           clientId: myCid + '_' + b.name,
-          protocolVersion: 4, clean: true, reschedulePings: false, keepalive: 5, connectTimeout: 15000,
+          protocolVersion: 4, clean: true, reschedulePings: false, keepalive: 45, connectTimeout: 15000,
           reconnectPeriod: 1500,
           will: { topic: TOPIC_REQ, payload: JSON.stringify({ type: 'bye', cid: myCid }), qos: 0 }
         });
