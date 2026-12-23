@@ -84,7 +84,7 @@
         if (cl && cl.connected) {
           cl._silentRotate = true;
           cl.options.clientId = 'rada_s38_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5);
-          try { cl.end(true, function(){ cl.reconnect(); }); } catch(e){}
+          try { if (!cl.reconnecting) cl.reconnect(); } catch(e){}
         }
       }, 38000);
     }
@@ -288,7 +288,7 @@
         if (cl && cl.connected) {
           cl._silentRotate = true;
           cl.options.clientId = 'rada_s38_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5);
-          try { cl.end(true, function(){ cl.reconnect(); }); } catch(e){}
+          try { if (!cl.reconnecting) cl.reconnect(); } catch(e){}
         }
       }, 38000);
     }

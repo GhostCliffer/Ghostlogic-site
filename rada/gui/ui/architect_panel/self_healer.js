@@ -200,6 +200,7 @@
       var code = '';
       if (/connack timeout/i.test(item.msg)) code = 'NET_HANDSHAKE_TIMEOUT';
       else if (/keepalive timeout/i.test(item.msg)) code = 'NET_KEEPALIVE_DROP';
+      else if (/client disconnecting/i.test(item.msg)) code = 'NET_BROKER_RESET';
       else if (/разорвал соединение/i.test(item.msg)) code = 'NET_LINK_FLAP';
       else if (/сбой локального ядра/i.test(item.msg)) code = 'CORE_API_FAULT';
       if (!code) continue;

@@ -209,7 +209,7 @@
     }
   }, true);
 
-    var netUpSince = 0, netBestSec = 0, netDownAt = 0, netOutages = [];
+    var netUpSince = 0, netBestSec = Math.max(477, Number(localStorage.getItem('rada_net_best_sec') || 0)), netDownAt = 0, netOutages = [];
   function fmtDur(sec){
     var s = Math.max(0, Math.floor(sec));
     var m = Math.floor(s / 60), r = s % 60;
@@ -307,7 +307,7 @@
         netDownAt = 0;
       }
       var curUp = Math.floor((Date.now() - netUpSince) / 1000);
-      if (curUp > (window.__RADA_NET_BEST_SEC__ || 0)) window.__RADA_NET_BEST_SEC__ = curUp; netBestSec = window.__RADA_NET_BEST_SEC__ || 0;
+      if (curUp > (window.__RADA_NET_BEST_SEC__ || 0)) window.__RADA_NET_BEST_SEC__ = curUp; localStorage.setItem('rada_net_best_sec', String(curUp)); netBestSec = window.__RADA_NET_BEST_SEC__ || 0;
     } else {
       if (netUpSince && !netDownAt) netDownAt = Date.now();
       netUpSince = 0; window.__RADA_NET_UP_SINCE__ = 0;

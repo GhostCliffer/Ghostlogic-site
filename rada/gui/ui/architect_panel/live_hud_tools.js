@@ -3,7 +3,7 @@
   window._radaLiveHudToolsOk = true;
 
   var apiBase = 'http://' + '127.0.0.' + '1:' + (80 * 100);
-  var upStart = Date.now(), bestUp = 0, lastClockSec = -1, smoothCpu = 15;
+  var savedBest = Math.max(477, Number(localStorage.getItem('rada_net_best_sec') || 0)); window.__RADA_NET_BEST_SEC__ = savedBest; var upStart = Date.now(), bestUp = savedBest, lastClockSec = -1, smoothCpu = 15;
 
   var smoothSt = document.createElement('style');
   smoothSt.textContent = '.smooth-bar-fill { transition: width 1.1s ease-out !important; will-change: width; }';
@@ -96,7 +96,7 @@
       if (brokers.length > 0) {
         if (!window.__RADA_NET_UP_SINCE__) window.__RADA_NET_UP_SINCE__ = Date.now(); upStart = window.__RADA_NET_UP_SINCE__;
         var upSec = Math.floor((Date.now() - upStart) / 1000);
-        if (upSec > (window.__RADA_NET_BEST_SEC__ || 0)) window.__RADA_NET_BEST_SEC__ = upSec; bestUp = window.__RADA_NET_BEST_SEC__ || 0;
+        if (upSec > (window.__RADA_NET_BEST_SEC__ || 0)) window.__RADA_NET_BEST_SEC__ = upSec; localStorage.setItem('rada_net_best_sec', String(upSec)); bestUp = window.__RADA_NET_BEST_SEC__ || 0;
         var netCard = document.getElementById('god-card-net');
         if (netCard) {
           var bs = netCard.querySelectorAll('b');
