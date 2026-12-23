@@ -1,61 +1,85 @@
 ﻿(function(){
   if (window._radaP2pOk) return;
   window._radaP2pOk = true;
-  var HOST_PEER_ID = 'ghostlogic-rada-architect-core-v1';
+  var BROKER_URL = 'wss://' + 'broker.emqx.io:8084/mqtt';
+  var TOPIC_PRESENCE = 'ghostlogic/rada/architect/presence_v1';
+  var TOPIC_REQ = 'ghostlogic/rada/architect/req_v1';
+  var TOPIC_RES = 'ghostlogic/rada/architect/res_v1/';
   var isLocalPC = !Boolean(window.Capacitor) && !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) && (location.protocol === 'file:' || /^(127\.|localhost)/i.test(location.hostname));
   window.__RADA_P2P_PEERS__ = {};
 
-  function bootP2P(){
-    if (typeof window.Peer !== 'function') { setTimeout(bootP2P, 300); return; }
+  function bootMesh(){
+    if (!window.mqtt || typeof window.mqtt.connect !== 'function') { setTimeout(bootMesh, 200); return; }
 
     if (isLocalPC) {
-      var hostPeer = null;
-      function startHost(){
-        try { if (hostPeer) hostPeer.destroy(); } catch(e){}
-        hostPeer = new window.Peer(HOST_PEER_ID, { debug: 0 });
-        hostPeer.on('open', function(){
-          window.__RADA_P2P_HOST_READY__ = true;
+      var clientId = 'rada_arch_host_' + Math.random().toString(36).slice(2, 8);
+      var client = window.mqtt.connect(BROKER_URL, {
+        clientId: clientId,
+        keepalive: 10,
+        reconnectPeriod: 2000,
+        will: {
+          topic: TOPIC_PRESENCE,
+          payload: JSON.stringify({ status: 'offline', ts: Date.now() }),
+          qos: 1,
+          retain: true
+        }
+      });
+      client.on('connect', function(){
+        window.__RADA_P2P_HOST_READY__ = true;
+        client.publish(TOPIC_PRESENCE, JSON.stringify({ status: 'online', ts: Date.now() }), { qos: 1, retain: true });
+        client.subscribe(TOPIC_REQ, { qos: 1 });
+      });
+      client.on('offline', function(){ window.__RADA_P2P_HOST_READY__ = false; });
+      client.on('error', function(){ window.__RADA_P2P_HOST_READY__ = false; });
+      client.on('message', function(topic, payload){
+        if (topic !== TOPIC_REQ) return;
+        try {
+          var msg = JSON.parse(payload.toString());
+          if (!msg || !msg.cid) return;
+          var dev = msg.dev || 'P2P_УСТРОЙСТВО';
+          window.__RADA_P2P_PEERS__[msg.cid] = { dev: dev, ts: Date.now() };
+          if (msg.type === 'ping') {
+            client.publish(TOPIC_RES + msg.cid, JSON.stringify({ type: 'pong', ts: Date.now() }), { qos: 0 });
+          } else if (msg.type === 'bye') {
+            delete window.__RADA_P2P_PEERS__[msg.cid];
+          } else if (msg.type === 'ask' && msg.text) {
+            fetch('http://' + '127.0.0.1' + ':8000/api/chat_sync', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ text: msg.text })
+            })
+            .then(function(r){ return r.json(); })
+            .then(function(d){
+              client.publish(TOPIC_RES + msg.cid, JSON.stringify({
+                type: 'answer',
+                id: msg.id,
+                reply: d.reply || ('[Ошибка] ' + (d.error || 'нет ответа'))
+              }), { qos: 1 });
+            })
+            .catch(function(){
+              client.publish(TOPIC_RES + msg.cid, JSON.stringify({
+                type: 'answer',
+                id: msg.id,
+                reply: '[Ошибка] Локальное ядро 8000 не ответило'
+              }), { qos: 1 });
+            });
+          }
+        } catch(e){}
+      });
+      setInterval(function(){
+        var now = Date.now();
+        Object.keys(window.__RADA_P2P_PEERS__).forEach(function(k){
+          if (now - window.__RADA_P2P_PEERS__[k].ts > 15000) delete window.__RADA_P2P_PEERS__[k];
         });
-        hostPeer.on('connection', function(conn){
-          var pid = conn.peer || ('peer-' + Math.random().toString(36).slice(2, 6));
-          var dev = (conn.metadata && conn.metadata.dev) ? conn.metadata.dev : 'P2P_УСТРОЙСТВО';
-          window.__RADA_P2P_PEERS__[pid] = { dev: dev, ts: Date.now() };
-          conn.on('data', function(msg){
-            window.__RADA_P2P_PEERS__[pid] = { dev: dev, ts: Date.now() };
-            if (!msg || typeof msg !== 'object') return;
-            if (msg.type === 'ping') {
-              try { conn.send({ type: 'pong', ts: Date.now() }); } catch(e){}
-            } else if (msg.type === 'ask' && msg.text) {
-              fetch('http://' + '127.0.0.1' + ':8000/api/chat_sync', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ text: msg.text })
-              })
-              .then(function(r){ return r.json(); })
-              .then(function(d){
-                try { conn.send({ type: 'answer', id: msg.id, reply: d.reply || ('[Ошибка] ' + (d.error || 'нет ответа')) }); } catch(e){}
-              })
-              .catch(function(){
-                try { conn.send({ type: 'answer', id: msg.id, reply: '[Ошибка] Локальное ядро 8000 не ответило' }); } catch(e){}
-              });
-            }
-          });
-          conn.on('close', function(){ delete window.__RADA_P2P_PEERS__[pid]; });
-          conn.on('error', function(){ delete window.__RADA_P2P_PEERS__[pid]; });
-        });
-        hostPeer.on('disconnected', function(){
-          window.__RADA_P2P_HOST_READY__ = false;
-          setTimeout(function(){ try { hostPeer.reconnect(); } catch(e){ startHost(); } }, 2000);
-        });
-        hostPeer.on('error', function(){
-          window.__RADA_P2P_HOST_READY__ = false;
-          setTimeout(startHost, 4000);
-        });
-      }
-      startHost();
+        if (client && client.connected) {
+          client.publish(TOPIC_PRESENCE, JSON.stringify({ status: 'online', ts: now }), { qos: 0, retain: true });
+        }
+      }, 5000);
+      window.addEventListener('beforeunload', function(){
+        try { client.publish(TOPIC_PRESENCE, JSON.stringify({ status: 'offline', ts: Date.now() }), { qos: 1, retain: true }); } catch(e){}
+      });
       return;
     }
-
     var topLeft = document.getElementById('top-left');
     var badge = document.getElementById('architect-presence-line') || document.createElement('div');
     badge.id = 'architect-presence-line';
@@ -63,12 +87,13 @@
     badge.textContent = 'АРХИТЕКТОР НЕ В СЕТИ • СОЕДИНЕНИЕ НЕВОЗМОЖНО';
     if (!badge.parentNode && topLeft) document.body.appendChild(badge);
 
+    var myCid = 'guest_' + Math.random().toString(36).slice(2, 9);
     var devLabel = Boolean(window.Capacitor) ? 'Android APK' : (/Android|iPhone|iPad/i.test(navigator.userAgent) ? 'Планшет/Телефон' : 'Браузер ПК');
-    var clientPeer = null;
-    var activeConn = null;
     var pendingCallbacks = {};
+    var archOnline = false;
 
-    function setP2POnline(){
+    function setOnlineUI(){
+      archOnline = true;
       window.__RADA_P2P_ONLINE__ = true;
       badge.style.color = '#47e89b';
       badge.style.textShadow = '0 2px 0 #07111e,0 0 14px rgba(71,232,155,0.85)';
@@ -78,9 +103,9 @@
       if (dot && !dot.classList.contains('busy')) dot.className = 'online';
       if (act && act.textContent.indexOf('не в сети') !== -1) act.textContent = 'ожидание';
     }
-    function setP2POffline(){
+    function setOfflineUI(){
+      archOnline = false;
       window.__RADA_P2P_ONLINE__ = false;
-      activeConn = null;
       badge.style.color = '#ff7b89';
       badge.style.textShadow = '0 2px 0 #07111e,0 0 12px rgba(255,90,110,0.65)';
       badge.textContent = 'АРХИТЕКТОР НЕ В СЕТИ • СОЕДИНЕНИЕ НЕВОЗМОЖНО';
@@ -88,43 +113,52 @@
       if (dot) dot.className = '';
     }
 
-    function connectToArchitect(){
-      if (activeConn && activeConn.open) {
-        try { activeConn.send({ type: 'ping' }); } catch(e){ setP2POffline(); }
-        return;
+    var guestClient = window.mqtt.connect(BROKER_URL, {
+      clientId: myCid,
+      keepalive: 10,
+      reconnectPeriod: 2000,
+      will: {
+        topic: TOPIC_REQ,
+        payload: JSON.stringify({ type: 'bye', cid: myCid }),
+        qos: 0
       }
-      if (!clientPeer || clientPeer.destroyed) {
-        clientPeer = new window.Peer({ debug: 0 });
-        clientPeer.on('open', function(){ dialHost(); });
-        clientPeer.on('error', function(){ setP2POffline(); });
-      } else if (clientPeer.open) {
-        dialHost();
-      }
-    }
+    });
 
-    function dialHost(){
+    guestClient.on('connect', function(){
+      guestClient.subscribe(TOPIC_PRESENCE, { qos: 1 });
+      guestClient.subscribe(TOPIC_RES + myCid, { qos: 1 });
+      guestClient.publish(TOPIC_REQ, JSON.stringify({ type: 'ping', cid: myCid, dev: devLabel }), { qos: 0 });
+    });
+
+    guestClient.on('message', function(topic, payload){
       try {
-        var conn = clientPeer.connect(HOST_PEER_ID, { reliable: true, metadata: { dev: devLabel } });
-        conn.on('open', function(){
-          activeConn = conn;
-          setP2POnline();
-        });
-        conn.on('data', function(msg){
-          if (msg && msg.type === 'answer' && msg.id && pendingCallbacks[msg.id]) {
+        var msg = JSON.parse(payload.toString());
+        if (topic === TOPIC_PRESENCE) {
+          if (msg && msg.status === 'online') {
+            setOnlineUI();
+            guestClient.publish(TOPIC_REQ, JSON.stringify({ type: 'ping', cid: myCid, dev: devLabel }), { qos: 0 });
+          } else {
+            setOfflineUI();
+          }
+        } else if (topic === TOPIC_RES + myCid) {
+          if (msg && msg.type === 'pong') {
+            setOnlineUI();
+          } else if (msg && msg.type === 'answer' && msg.id && pendingCallbacks[msg.id]) {
             var cb = pendingCallbacks[msg.id];
             delete pendingCallbacks[msg.id];
             cb(msg.reply);
           }
-        });
-        conn.on('close', function(){ if (activeConn === conn) setP2POffline(); });
-        conn.on('error', function(){ if (activeConn === conn) setP2POffline(); });
-      } catch(e){ setP2POffline(); }
-    }
+        }
+      } catch(e){}
+    });
 
-    connectToArchitect();
-    setInterval(connectToArchitect, 3000);
+    setInterval(function(){
+      if (guestClient && guestClient.connected) {
+        guestClient.publish(TOPIC_REQ, JSON.stringify({ type: 'ping', cid: myCid, dev: devLabel }), { qos: 0 });
+      }
+    }, 4500);
 
-    function sendViaP2P(txt){
+    function sendViaMesh(txt){
       var histEl = document.getElementById('chat-hist');
       var ether = document.getElementById('ether');
       var eq = document.getElementById('ether-q');
@@ -141,8 +175,8 @@
       if (eq) eq.textContent = txt;
       if (ea) ea.textContent = '...';
       if (ether) ether.classList.add('show');
-      if (!activeConn || !activeConn.open) {
-        if (ea) ea.textContent = 'Архитектор не в сети. P2P-соединение невозможно.';
+      if (!archOnline || !guestClient || !guestClient.connected) {
+        if (ea) ea.textContent = 'Архитектор не в сети. Соединение невозможно.';
         return;
       }
       if (dot) dot.className = 'busy';
@@ -160,40 +194,40 @@
           histEl.scrollTop = histEl.scrollHeight;
         }
       };
-      try {
-        activeConn.send({ type: 'ask', id: reqId, text: txt });
-      } catch(e){
-        delete pendingCallbacks[reqId];
-        setP2POffline();
-        if (ea) ea.textContent = 'P2P-канал прерван.';
-      }
+      guestClient.publish(TOPIC_REQ, JSON.stringify({
+        type: 'ask',
+        id: reqId,
+        cid: myCid,
+        dev: devLabel,
+        text: txt
+      }), { qos: 1 });
     }
 
-    function hookP2PSend(){
-      if (typeof window.startCycle === 'function' && !window.startCycle._p2pHooked) {
+    function hookMeshSend(){
+      if (typeof window.startCycle === 'function' && !window.startCycle._meshHooked) {
         var origStart = window.startCycle;
         window.startCycle = function(qText, isTest){
           if (isTest) return origStart.apply(this, arguments);
-          sendViaP2P(qText);
+          sendViaMesh(qText);
         };
-        window.startCycle._p2pHooked = true;
+        window.startCycle._meshHooked = true;
       }
       var sendBtn = document.getElementById('send');
       var chatEl = document.getElementById('chat');
-      if (sendBtn && !sendBtn._p2pHooked) {
-        sendBtn._p2pHooked = true;
+      if (sendBtn && !sendBtn._meshHooked) {
+        sendBtn._meshHooked = true;
         sendBtn.addEventListener('click', function(e){
           var txt = chatEl ? (chatEl.value || '').trim() : '';
           if (!txt) return;
           e.preventDefault();
           e.stopImmediatePropagation();
           chatEl.value = '';
-          sendViaP2P(txt);
+          sendViaMesh(txt);
         }, true);
       }
     }
-    hookP2PSend();
-    setInterval(hookP2PSend, 300);
+    hookMeshSend();
+    setInterval(hookMeshSend, 300);
   }
-  bootP2P();
+  bootMesh();
 })();
