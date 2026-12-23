@@ -75,7 +75,7 @@
           var cid = 'rada_host_' + b.name + '_' + Date.now().toString(36) + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
           var cl = window.mqtt.connect(b.url, {
             clientId: cid,
-            protocolVersion: 4, clean: true, reschedulePings: false, keepalive: 45, connectTimeout: 15000,
+            protocolVersion: 4, clean: !isLocalPC, reschedulePings: false, keepalive: 45, connectTimeout: 15000,
             reconnectPeriod: 1500,
             will: { topic: TOPIC_PRESENCE, payload: JSON.stringify({ status: 'offline', ts: Date.now() }), qos: 0, retain: true }
           });
@@ -100,7 +100,7 @@
             window.__RADA_P2P_HOST_READY__ = window.__RADA_ACTIVE_BROKERS__.length > 0;
             if (!cl._silentRotate) pushMeshLog('WARN', 'Узел ' + b.name + ' разорвал соединение, переподключение...'); 
           });
-          cl.on('error', function(err){
+          cl.on('error', function(err){ if (err && /client disconnecting/i.test(err.message || '')) return;
             window.__RADA_MESH_STATS__.errors++;
             pushMeshLog('ERR', 'Сбой брокера ' + b.name + ': ' + ((err && err.message) || 'network'));
           });
@@ -122,7 +122,7 @@
                 window.__RADA_MESH_STATS__.knocks++;
                 pushMeshLog('INFO', 'Входящий стук [' + dev + '] → принят хостом');
                 var ackPkt = JSON.stringify({ type: 'ack', id: msg.id });
-                clients.forEach(function(c2){ if (c2 && c2.connected) try { c2.publish(TOPIC_RES + msg.cid, ackPkt, { qos: 0 }); } catch(e){} });
+                clients.forEach(function(c2){ if (c2 && c2.connected) try { c2.publish(TOPIC_RES + msg.cid, ackPkt, { qos: 1 }); } catch(e){} });
 
                 window.__RADA_MESH_STATS__.reachedCore++;
                 fetch(coreApi, {
@@ -140,7 +140,7 @@
                     var pkt = JSON.stringify({ type: 'chunk', id: msg.id, idx: idx, total: total, text: part });
                     clients.forEach(function(c2){
                       if (c2 && c2.connected) {
-                        try { c2.publish(TOPIC_RES + msg.cid, pkt, { qos: 0 }); } catch(e){}
+                        try { c2.publish(TOPIC_RES + msg.cid, pkt, { qos: 1 }); } catch(e){}
                       }
                     });
                   }
@@ -225,7 +225,7 @@
           var pkt = JSON.stringify({ type: 'ask', id: reqId, cid: myCid, dev: devLabel, text: parsed.text });
           gClients.forEach(function(c){
             if (c && c.connected) {
-              try { c.publish(TOPIC_REQ, pkt, { qos: 0 }); } catch(e){}
+              try { c.publish(TOPIC_REQ, pkt, { qos: 1 }); } catch(e){}
             }
           });
           setTimeout(function(){
@@ -279,7 +279,7 @@
       try {
         var cl = window.mqtt.connect(b.url, {
           clientId: myCid + '_' + b.name,
-          protocolVersion: 4, clean: true, reschedulePings: false, keepalive: 45, connectTimeout: 15000,
+          protocolVersion: 4, clean: !isLocalPC, reschedulePings: false, keepalive: 45, connectTimeout: 15000,
           reconnectPeriod: 1500,
           will: { topic: TOPIC_REQ, payload: JSON.stringify({ type: 'bye', cid: myCid }), qos: 0 }
         });
