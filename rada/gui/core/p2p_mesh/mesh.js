@@ -3,8 +3,7 @@
   window._radaP2pOk = true;
   var BROKERS = [
     { name: 'EMQX-A', url: 'wss://' + 'broker.emqx.io:8084/mqtt', delay: 0 },
-    { name: 'EMQX-B', url: 'wss://' + 'broker.emqx.io:8084/mqtt', delay: 20000 },
-    { name: 'ECLIPSE-443', url: 'wss://' + 'mqtt.eclipseprojects.' + 'io:443/mqtt', delay: 1500 }
+    { name: 'EMQX-B', url: 'wss://' + 'broker.emqx.io:8084/mqtt', delay: 20000 }
   ];
   var TOPIC_PRESENCE = 'ghostlogic/rada/arch/presence_v3';
   var TOPIC_REQ = 'ghostlogic/rada/arch/req_v3';
