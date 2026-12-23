@@ -3,7 +3,7 @@
   window._radaShowcaseOk = true;
   var setPop = document.getElementById('settings-pop');
   if (!setPop) return;
-  var isLocalPC = !Boolean(window.Capacitor) && !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) && (location.protocol === 'file:' || /^(127\.|localhost)/i.test(location.hostname));
+  var isDesktopUI = window.RADA_ENV ? window.RADA_ENV.isDesktop : (!Boolean(window.Capacitor) && !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)); var isLocalPC = isDesktopUI && (location.protocol === 'file:' || /^(127\.|localhost)/i.test(location.hostname));
   var localBase = 'http://' + '127.0.0.1' + ':8000';
   var sep = document.createElement('div');
   sep.className = 'st-title';
@@ -23,7 +23,7 @@
     '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(135,195,255,0.22);padding-bottom:10px;gap:8px;flex-wrap:wrap;">',
     '  <span style="font-family:\'Tektur\',sans-serif;font-size:12px;font-weight:700;letter-spacing:2.2px;color:#ffd68f;">АВТОРСКАЯ ПЕРСОНАЛИЗАЦИЯ</span>',
     '  <div style="display:flex;gap:6px;align-items:center;">',
-    (isLocalPC ? '<button id="ap-reset-gui" class="mode-btn" style="padding:4px 8px;font-size:9.5px;border-color:rgba(110,243,255,0.5);color:#6ef3ff;">ДЕФОЛТ GUI</button><button id="ap-open-dir" class="mode-btn" style="padding:4px 8px;font-size:9.5px;">ПАПКА</button>' : ''),
+    (isDesktopUI ? '<button id="ap-reset-gui" class="mode-btn" style="padding:4px 8px;font-size:9.5px;border-color:rgba(110,243,255,0.5);color:#6ef3ff;">ДЕФОЛТ GUI</button><button id="ap-open-dir" class="mode-btn" style="padding:4px 8px;font-size:9.5px;">ПАПКА</button>' : ''),
     '    <button id="ap-close" class="mode-btn" style="padding:4px 9px;font-size:9.5px;border-color:rgba(255,120,135,0.5);color:#ff9aa6;">ЗАКРЫТЬ</button>',
     '  </div>',
     '</div>',
@@ -62,7 +62,7 @@
       left.innerHTML = '<div style="font-weight:700;color:#fff;font-size:12.5px;letter-spacing:1px;">' + item.name + '</div><div style="font-size:10.5px;color:#8cb2d8;margin-top:2px;">' + item.filename + ' • ' + item.size_kb + ' КБ</div>';
       var btns = document.createElement('div');
       btns.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;';
-      if (isLocalPC && activeTab === 'pc' && item.kind === 'cursor') {
+      if (isDesktopUI && activeTab === 'pc' && item.kind === 'cursor') {
         var bGui = document.createElement('button');
         bGui.className = 'mode-btn';
         bGui.style.cssText = 'padding:5px 8px;font-size:9.5px;color:#7ce8ff;border-color:rgba(124,232,255,0.55);';
@@ -104,5 +104,6 @@
   var dirBtn = document.getElementById('ap-open-dir');
   if (dirBtn) dirBtn.onclick = function(){ fetch(localBase + '/api/custom_pack/apply', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ action: 'open_folder' }) }); };
 })();
+
 
 
