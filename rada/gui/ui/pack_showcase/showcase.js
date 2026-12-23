@@ -53,7 +53,7 @@
       return;
     }
     listEl.innerHTML = '';
-    items.forEach(function(item){
+    items.forEach(function(item, idx){
       var card = document.createElement('div');
       card.style.cssText = 'background:rgba(10,20,38,0.78);border:1px solid rgba(140,190,245,0.28);padding:10px 12px;border-radius:3px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;';
       var dlUrl = getApiBase() + '/api/custom_pack/download/' + activeTab + '/' + encodeURIComponent(item.filename);
@@ -68,7 +68,7 @@
         bGui.style.cssText = 'padding:5px 8px;font-size:9.5px;color:#7ce8ff;border-color:rgba(124,232,255,0.55);';
         bGui.textContent = 'В GUI';
         bGui.onclick = function(){
-          var _k = /3C273|quasar|^01_/i.test(item.filename) ? 'quasar' : 'blackhole';
+          var _k = (idx === 0) ? 'quasar' : 'blackhole';
           if (typeof window.setRadaGuiCursor === 'function') window.setRadaGuiCursor('custom', _k);
           bGui.textContent = 'ОК';
           setTimeout(function(){ bGui.textContent = 'В GUI'; }, 1400);
@@ -104,4 +104,5 @@
   var dirBtn = document.getElementById('ap-open-dir');
   if (dirBtn) dirBtn.onclick = function(){ fetch(localBase + '/api/custom_pack/apply', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ action: 'open_folder' }) }); };
 })();
+
 
