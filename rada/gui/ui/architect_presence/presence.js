@@ -2,8 +2,9 @@
   if (window._radaPresenceOk) return;
   window._radaPresenceOk = true;
   var isLocalPC = !Boolean(window.Capacitor) && !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) && (location.protocol === 'file:' || /^(127\.|localhost)/i.test(location.hostname));
-  var beaconTopic = 'ghostlogic_rada_live_guests_v1';
-  var ntfyUrl = 'https://' + 'ntfy.sh/' + beaconTopic;
+  var guestTopic = 'ghostlogic_rada_live_guests_v1';
+  var tunnelTopic = 'ghostlogic_rada_tunnel_url_v1';
+  var ntfyBase = 'https://' + 'ntfy.sh/';
   var guestId = '';
   try { guestId = localStorage.getItem('rada_guest_uid') || ''; } catch(e){}
   if (!guestId) {
@@ -15,7 +16,7 @@
   if (isLocalPC) {
     var remoteGuests = {};
     function pollIndependentGuests(){
-      fetch(ntfyUrl + '/json?poll=1&since=30s', { cache: 'no-store' })
+      fetch(ntfyBase + guestTopic + '/json?poll=1&since=35s', { cache: 'no-store' })
         .then(function(r){ return r.text(); })
         .then(function(txt){
           var now = Date.now();
@@ -29,7 +30,7 @@
               }
             } catch(e){}
           });
-          Object.keys(remoteGuests).forEach(function(k){ if (now - remoteGuests[k].ts > 25000) delete remoteGuests[k]; });
+          Object.keys(remoteGuests).forEach(function(k){ if (now - remoteGuests[k].ts > 30000) delete remoteGuests[k]; });
           var listBox = document.getElementById('indep-guests-box');
           var keys = Object.keys(remoteGuests);
           if (!listBox) {
@@ -52,16 +53,16 @@
         })
         .catch(function(){});
     }
-    setInterval(pollIndependentGuests, 5000);
-    setTimeout(pollIndependentGuests, 1500);
+    setInterval(pollIndependentGuests, 4000);
+    setTimeout(pollIndependentGuests, 1000);
     return;
   }
 
   function sendGuestBeacon(){
-    fetch(ntfyUrl, { method: 'POST', body: JSON.stringify({ id: guestId, dev: devLabel }) }).catch(function(){});
+    fetch(ntfyBase + guestTopic, { method: 'POST', body: JSON.stringify({ id: guestId, dev: devLabel }) }).catch(function(){});
   }
   sendGuestBeacon();
-  setInterval(sendGuestBeacon, 8000);
+  setInterval(sendGuestBeacon, 7000);
 
   var topLeft = document.getElementById('top-left');
   if (!topLeft) return;
@@ -88,27 +89,43 @@
     var dot = document.getElementById('dot');
     if (dot) dot.classList.remove('online');
   }
+  function verifyCandidate(candUrl){
+    if (!candUrl) { setOffline(); return; }
+    var base = candUrl.replace(/\/+$/, '');
+    fetch(base + '/health?t=' + Date.now(), { cache: 'no-store' })
+      .then(function(hr){ if (hr.ok) setOnline(base); else setOffline(); })
+      .catch(function(){ setOffline(); });
+  }
   function checkArchitect(){
-    var hostJsonUrl = (location.protocol === 'file:' || Boolean(window.Capacitor))
-      ? ('https://' + 'ghostcliffer.github.io/Ghostlogic-site/rada/host.json?t=' + Date.now())
-      : ('host.json?t=' + Date.now());
-    fetch(hostJsonUrl, { cache: 'no-store' })
-      .then(function(r){ return r.json(); })
-      .then(function(cfg){
-        if (!cfg || !cfg.host || cfg.status === 'offline') { setOffline(); return; }
-        var base = cfg.host.replace(/\/+$/, '');
-        return fetch(base + '/health?t=' + Date.now(), { cache: 'no-store' })
-          .then(function(hr){ if (hr.ok) setOnline(base); else setOffline(); })
-          .catch(function(){ setOffline(); });
+    fetch(ntfyBase + tunnelTopic + '/json?poll=1&since=20m', { cache: 'no-store' })
+      .then(function(r){ return r.text(); })
+      .then(function(txt){
+        var lines = txt.trim().split('\n');
+        var lastCfg = null;
+        for (var i = lines.length - 1; i >= 0; i--) {
+          if (!lines[i].trim()) continue;
+          try {
+            var ev = JSON.parse(lines[i]);
+            if (ev && ev.message) { lastCfg = JSON.parse(ev.message); break; }
+          } catch(e){}
+        }
+        if (lastCfg && lastCfg.host && lastCfg.status !== 'offline') {
+          verifyCandidate(lastCfg.host);
+          return;
+        }
+        var hostJsonUrl = (location.protocol === 'file:' || Boolean(window.Capacitor))
+          ? ('https://' + 'ghostcliffer.github.io/Ghostlogic-site/rada/host.json?t=' + Date.now())
+          : ('host.json?t=' + Date.now());
+        return fetch(hostJsonUrl, { cache: 'no-store' })
+          .then(function(r){ return r.json(); })
+          .then(function(cfg){ verifyCandidate(cfg && cfg.status !== 'offline' ? cfg.host : ''); });
       })
       .catch(function(){ setOffline(); });
   }
   checkArchitect();
-  setInterval(checkArchitect, 4000);
+  setInterval(checkArchitect, 3500);
 
   function sendExternalMessage(txt){
-    var chatInput = document.getElementById('chat');
-    if (chatInput) chatInput.value = '';
     var histEl = document.getElementById('chat-hist');
     var ether = document.getElementById('ether');
     var eq = document.getElementById('ether-q');
@@ -153,14 +170,16 @@
     });
   }
 
-  document.addEventListener('keydown', function(e){
-    var el = document.activeElement;
-    if (el && el.id === 'chat' && e.key === 'Enter' && !e.shiftKey) {
-      var txt = (el.value || '').trim();
-      if (!txt) return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      sendExternalMessage(txt);
+  function hookStartCycle(){
+    if (typeof window.startCycle === 'function' && !window.startCycle._extHooked) {
+      var origStart = window.startCycle;
+      window.startCycle = function(qText, isTest){
+        if (isTest) return origStart.apply(this, arguments);
+        sendExternalMessage(qText);
+      };
+      window.startCycle._extHooked = true;
     }
-  }, true);
+  }
+  hookStartCycle();
+  setInterval(hookStartCycle, 500);
 })();
