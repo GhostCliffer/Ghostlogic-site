@@ -3,15 +3,21 @@
   window._radaP2pOk = true;
   var BROKERS = [
     { name: 'EMQX', url: 'wss://' + 'broker.emqx.io:8084/mqtt' },
-    { name: 'MOSQUITTO', url: 'wss://' + 'test.mosquitto.org:8081/mqtt' },
-    { name: 'HIVEMQ', url: 'wss://' + 'https://hivemq.com' }
+    { name: 'MOSQUITTO', url: 'wss://' + 'test.mosquitto.org:8081/mqtt' }
   ];
-  var TOPIC_PRESENCE = 'ghostlogic/rada/arch/presence_v2';
-  var TOPIC_REQ = 'ghostlogic/rada/arch/req_v2';
-  var TOPIC_RES = 'ghostlogic/rada/arch/res_v2/';
+  var TOPIC_PRESENCE = 'ghostlogic/rada/arch/presence_v3';
+  var TOPIC_REQ = 'ghostlogic/rada/arch/req_v3';
+  var TOPIC_RES = 'ghostlogic/rada/arch/res_v3/';
   var isLocalPC = !Boolean(window.Capacitor) && !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) && (location.protocol === 'file:' || /^(127\.|localhost)/i.test(location.hostname));
   window.__RADA_P2P_PEERS__ = {};
   window.__RADA_ACTIVE_BROKERS__ = [];
+  window.__RADA_MESH_STATS__ = { knocks: 0, reachedCore: 0, delivered: 0, errors: 0, logs: [] };
+
+  function pushMeshLog(lvl, msg){
+    var s = window.__RADA_MESH_STATS__;
+    s.logs.unshift({ ts: new Date().toTimeString().slice(0, 8), lvl: lvl, msg: msg });
+    if (s.logs.length > 40) s.logs.pop();
+  }
 
   function bootMesh(){
     if (!window.mqtt || typeof window.mqtt.connect !== 'function') { setTimeout(bootMesh, 200); return; }
@@ -19,6 +25,9 @@
     if (isLocalPC) {
       var seenReq = {};
       var clients = [];
+      var corePort = '8000';
+      var coreApi = 'http://' + '127.0.0.1' + ':' + corePort + '/api/chat_sync';
+
       function broadcastPresence(st){
         var pl = JSON.stringify({ status: st, ts: Date.now() });
         clients.forEach(function(c){
@@ -27,6 +36,7 @@
           }
         });
       }
+
       BROKERS.forEach(function(b){
         try {
           var cid = 'rada_host_' + b.name + '_' + Math.random().toString(36).slice(2, 6);
@@ -39,30 +49,41 @@
           cl.on('connect', function(){
             if (window.__RADA_ACTIVE_BROKERS__.indexOf(b.name) === -1) window.__RADA_ACTIVE_BROKERS__.push(b.name);
             window.__RADA_P2P_HOST_READY__ = true;
+            pushMeshLog('OK', 'Узел ' + b.name + ' подключён к MESH');
             cl.publish(TOPIC_PRESENCE, JSON.stringify({ status: 'online', ts: Date.now() }), { qos: 0, retain: true });
             cl.subscribe(TOPIC_REQ, { qos: 0 });
           });
           cl.on('close', function(){
             window.__RADA_ACTIVE_BROKERS__ = window.__RADA_ACTIVE_BROKERS__.filter(function(x){ return x !== b.name; });
             window.__RADA_P2P_HOST_READY__ = window.__RADA_ACTIVE_BROKERS__.length > 0;
+            pushMeshLog('WARN', 'Узел ' + b.name + ' разорвал соединение, переподключение...');
           });
-          cl.on('error', function(){});
+          cl.on('error', function(err){
+            window.__RADA_MESH_STATS__.errors++;
+            pushMeshLog('ERR', 'Сбой брокера ' + b.name + ': ' + ((err && err.message) || 'network'));
+          });
           cl.on('message', function(topic, payload){
             if (topic !== TOPIC_REQ) return;
             try {
               var msg = JSON.parse(payload.toString());
               if (!msg || !msg.cid) return;
-              var dev = msg.dev || 'P2P_УСТРОЙСТВО';
+              var dev = msg.dev || 'УСТРОЙСТВО';
               window.__RADA_P2P_PEERS__[msg.cid] = { dev: dev, ts: Date.now() };
               if (msg.type === 'ping') {
                 cl.publish(TOPIC_RES + msg.cid, JSON.stringify({ type: 'pong', ts: Date.now() }), { qos: 0 });
               } else if (msg.type === 'bye') {
                 delete window.__RADA_P2P_PEERS__[msg.cid];
+                pushMeshLog('INFO', 'Устройство отключилось: ' + dev);
               } else if (msg.type === 'ask' && msg.text && msg.id) {
                 if (seenReq[msg.id]) return;
                 seenReq[msg.id] = Date.now();
-                var localApi = 'http://' + '127.0.0.1' + ':8000/api/chat_sync';
-                fetch(localApi, {
+                window.__RADA_MESH_STATS__.knocks++;
+                pushMeshLog('INFO', 'Входящий стук [' + dev + '] → принят хостом');
+                var ackPkt = JSON.stringify({ type: 'ack', id: msg.id });
+                clients.forEach(function(c2){ if (c2 && c2.connected) try { c2.publish(TOPIC_RES + msg.cid, ackPkt, { qos: 0 }); } catch(e){} });
+
+                window.__RADA_MESH_STATS__.reachedCore++;
+                fetch(coreApi, {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify({ text: msg.text })
@@ -70,7 +91,7 @@
                 .then(function(r){ return r.json(); })
                 .then(function(d){
                   var full = (d && d.reply) ? d.reply : ('[Ошибка] ' + ((d && d.error) || 'нет ответа'));
-                  var chunkSize = 380;
+                  var chunkSize = 360;
                   var total = Math.max(1, Math.ceil(full.length / chunkSize));
                   for (var idx = 0; idx < total; idx++) {
                     var part = full.slice(idx * chunkSize, (idx + 1) * chunkSize);
@@ -81,9 +102,13 @@
                       }
                     });
                   }
+                  window.__RADA_MESH_STATS__.delivered++;
+                  pushMeshLog('OK', 'Пакет ответа (' + total + ' ч.) отправлен [' + dev + ']');
                 })
-                .catch(function(){
-                  var errPkt = JSON.stringify({ type: 'chunk', id: msg.id, idx: 0, total: 1, text: '[Ошибка] Локальное ядро 8000 не ответило' });
+                .catch(function(e){
+                  window.__RADA_MESH_STATS__.errors++;
+                  pushMeshLog('ERR', 'Сбой локального ядра при ответе [' + dev + ']: ' + (e && e.message ? e.message : 'fetch fail'));
+                  var errPkt = JSON.stringify({ type: 'chunk', id: msg.id, idx: 0, total: 1, text: '[Ошибка] Локальное ядро не ответило' });
                   clients.forEach(function(c2){
                     if (c2 && c2.connected) {
                       try { c2.publish(TOPIC_RES + msg.cid, errPkt, { qos: 0 }); } catch(e){}
@@ -96,6 +121,7 @@
           clients.push(cl);
         } catch(e){}
       });
+
       setInterval(function(){
         var now = Date.now();
         Object.keys(window.__RADA_P2P_PEERS__).forEach(function(k){
@@ -114,6 +140,23 @@
     badge.textContent = 'АРХИТЕКТОР НЕ В СЕТИ • СОЕДИНЕНИЕ НЕВОЗМОЖНО';
     if (!badge.parentNode && topLeft) document.body.appendChild(badge);
 
+    var traceBar = document.getElementById('user-mesh-trace') || document.createElement('div');
+    traceBar.id = 'user-mesh-trace';
+    traceBar.style.cssText = 'position:fixed;top:62px;left:28px;font-family:"Bahnschrift","Segoe UI",sans-serif;font-size:9.5px;font-weight:600;letter-spacing:1.8px;text-transform:uppercase;color:#6ef3ff;background:rgba(5,12,24,0.78);border:1px solid rgba(110,243,255,0.35);padding:3px 10px;border-radius:2px;pointer-events:none;z-index:4;display:none;';
+    if (!traceBar.parentNode) document.body.appendChild(traceBar);
+
+    var traceHideTimer = null;
+    function setTrace(txt, color, autoHideMs){
+      if (traceHideTimer) { clearTimeout(traceHideTimer); traceHideTimer = null; }
+      traceBar.style.display = 'block';
+      traceBar.style.color = color || '#6ef3ff';
+      traceBar.style.borderColor = color || 'rgba(110,243,255,0.45)';
+      traceBar.textContent = 'ТРАССИРОВКА: ' + txt;
+      if (autoHideMs) {
+        traceHideTimer = setTimeout(function(){ traceBar.style.display = 'none'; }, autoHideMs);
+      }
+    }
+
     var myCid = 'guest_' + Math.random().toString(36).slice(2, 9);
     var devLabel = Boolean(window.Capacitor) ? 'Android APK' : (/Android|iPhone|iPad/i.test(navigator.userAgent) ? 'Планшет/Телефон' : 'Браузер ПК');
     var lastPongAt = 0;
@@ -128,6 +171,7 @@
           var parsed = JSON.parse(raw);
           if (!parsed || !parsed.text) return;
           if (virtualWs.readyState !== 1) {
+            setTrace('СБОЙ • АРХИТЕКТОР НЕ В СЕТИ', '#ff7b89', 5000);
             if (typeof virtualWs.onmessage === 'function') {
               virtualWs.onmessage({ data: JSON.stringify({ type: 'error', text: 'Архитектор не в сети. Соединение невозможно.' }) });
             }
@@ -135,6 +179,7 @@
           }
           var reqId = 'req_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
           chunkBuffers[reqId] = { total: 0, parts: {}, done: false };
+          setTrace('1/4 ОТПРАВЛЯЮ ПАКЕТ В MESH...', '#ffd68f', 0);
           var pkt = JSON.stringify({ type: 'ask', id: reqId, cid: myCid, dev: devLabel, text: parsed.text });
           gClients.forEach(function(c){
             if (c && c.connected) {
@@ -145,6 +190,7 @@
             var st = chunkBuffers[reqId];
             if (st && !st.done) {
               st.done = true;
+              setTrace('СБОЙ • ТАЙМАУТ ОТВЕТА ОТ ЯДРА (45С)', '#ff7b89', 6000);
               if (typeof virtualWs.onmessage === 'function') {
                 virtualWs.onmessage({ data: JSON.stringify({ type: 'error', text: 'Таймаут ответа от хоста Архитектора.' }) });
               }
@@ -210,6 +256,9 @@
             } else if (topic === TOPIC_RES + myCid) {
               if (msg && msg.type === 'pong') {
                 setOnlineUI();
+              } else if (msg && msg.type === 'ack' && msg.id && chunkBuffers[msg.id]) {
+                setOnlineUI();
+                setTrace('2/4 ХОСТ ПРИНЯЛ ПАКЕТ • ЯДРО ГЕНЕРИРУЕТ ОТВЕТ...', '#6ef3ff', 0);
               } else if (msg && msg.type === 'chunk' && msg.id && chunkBuffers[msg.id]) {
                 setOnlineUI();
                 var st = chunkBuffers[msg.id];
@@ -217,8 +266,10 @@
                 st.total = msg.total || 1;
                 st.parts[msg.idx] = msg.text || '';
                 var got = Object.keys(st.parts).length;
+                setTrace('3/4 ПРИЁМ ПАКЕТА ОТВЕТА (' + got + '/' + st.total + ')...', '#7ef5bc', 0);
                 if (got >= st.total) {
                   st.done = true;
+                  setTrace('4/4 ОТВЕТ ДОСТАВЛЕН ОТ АРХИТЕКТОРА', '#47e89b', 4500);
                   var assembled = '';
                   for (var i = 0; i < st.total; i++) assembled += (st.parts[i] || '');
                   if (typeof virtualWs.onmessage === 'function') {
