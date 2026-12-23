@@ -24,7 +24,7 @@
 
     if (isLocalPC) {
       var seenReq = {};
-      var clients = [];
+      var clients = window.__RADA_MESH_CLIENTS__ = [];
       var corePort = '8000';
       var coreApi = 'http://' + '127.0.0.1' + ':' + corePort + '/api/chat_sync';
 
@@ -42,7 +42,7 @@
           var cid = 'rada_host_' + b.name + '_' + Math.random().toString(36).slice(2, 6);
           var cl = window.mqtt.connect(b.url, {
             clientId: cid,
-            protocolVersion: 4, clean: true, keepalive: 20,
+            protocolVersion: 4, clean: true, keepalive: 15,
             reconnectPeriod: 3000,
             will: { topic: TOPIC_PRESENCE, payload: JSON.stringify({ status: 'offline', ts: Date.now() }), qos: 0, retain: true }
           });
@@ -160,7 +160,7 @@
     var myCid = 'guest_' + Math.random().toString(36).slice(2, 9);
     var devLabel = Boolean(window.Capacitor) ? 'Android APK' : (/Android|iPhone|iPad/i.test(navigator.userAgent) ? 'Планшет/Телефон' : 'Браузер ПК');
     var lastPongAt = 0;
-    var gClients = [];
+    var gClients = window.__RADA_MESH_CLIENTS__ = [];
     var chunkBuffers = {};
 
     var virtualWs = {
@@ -237,7 +237,7 @@
       try {
         var cl = window.mqtt.connect(b.url, {
           clientId: myCid + '_' + b.name,
-          protocolVersion: 4, clean: true, keepalive: 20,
+          protocolVersion: 4, clean: true, keepalive: 15,
           reconnectPeriod: 3000,
           will: { topic: TOPIC_REQ, payload: JSON.stringify({ type: 'bye', cid: myCid }), qos: 0 }
         });
