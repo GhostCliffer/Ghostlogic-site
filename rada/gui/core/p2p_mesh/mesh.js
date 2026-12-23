@@ -139,7 +139,7 @@
           });
           clients.push(cl);
         } catch(e){}
-      });
+    }
 
       setInterval(function(){
         var now = Date.now();
