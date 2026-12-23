@@ -15,11 +15,11 @@
   var cache = { quasar: [], blackhole: [] };
   for (var i = 0; i < 24; i++) {
     var imQ = new Image();
-    imQ.src = 'assets/gui_cursor/quasar/f' + ('0' + i).slice(-2) + '.png';
+    imQ.src = 'http://127.0.0quasar/f' + ('0' + i).slice(-2) + '.png';
     cache.quasar.push(imQ);
   }
   var imB = new Image();
-  imB.src = 'assets/gui_cursor/blackhole/f00.png';
+  imB.src = 'http://127.0.0blackhole/f00.png';
   cache.blackhole.push(imB);
   var curTimer = null;
   function setDefaultGradient(){
@@ -67,3 +67,6 @@
   window.addEventListener('pointermove', function(e){ onMove(e.clientX, e.clientY); }, { passive: true, capture: true });
   window.addEventListener('mousemove', function(e){ onMove(e.clientX, e.clientY); }, { passive: true, capture: true });
 })();
+
+
+
