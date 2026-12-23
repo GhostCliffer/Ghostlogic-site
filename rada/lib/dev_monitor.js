@@ -1,10 +1,10 @@
-(function(){
+﻿(function(){
   var isAndroid = Boolean(window.Capacitor) || /Android/i.test(navigator.userAgent);
   var isLocal = !isAndroid && (location.protocol === 'file:' || /^(127\.|localhost)/i.test(location.hostname));
   if (!isLocal) return;
 
   setInterval(function(){
-    fetch('http://' + '127.0.0.1:8000/client_ping', {
+    fetch('http://' + '127.0.0.1' + ':8000/client_ping', {
       method: 'POST', headers: {'Content-Type':'application/json'},
       body: JSON.stringify({cid: 'exe_host', source: 'EXE_HOST'})
     }).catch(function(){});
@@ -32,9 +32,12 @@
   async function pollDev(){
     var bodyEl = document.getElementById('dev-body');
     try {
-      var r = await fetch('http://' + '127.0.0.1:8000/dev_status', { cache: 'no-store' });
+      var r = await fetch('http://' + '127.0.0.1' + ':8000/dev_status', { cache: 'no-store' });
       var d = await r.json();
-      var hasTunnel = Boolean(d.tunnel_url);
+      var reasonTxt = d.reason || '';
+      var hasTunnel = Boolean(d.tunnel_url) || (reasonTxt.indexOf('В сети [') !== -1 && reasonTxt.indexOf('Сбой') === -1);
+      var mUrl = reasonTxt.match(/https:\/\/[a-zA-Z0-9.-]+\.(?:serveo\.net|serveousercontent\.com|lhr\.life|pinggy\.link)/);
+      var showUrl = d.tunnel_url || (mUrl ? mUrl[0] : '—');
       var guests = d.guests_count || 0;
 
       footerBar.style.borderColor = hasTunnel ? 'rgba(71,232,155,0.55)' : 'rgba(255,90,105,0.55)';
@@ -54,7 +57,8 @@
         }
         bodyEl.innerHTML =
           '<div><b>Туннель:</b> ' + (hasTunnel ? '<span style="color:#47e89b;">АКТИВЕН</span>' : '<span style="color:#ff6b7a;">НЕТ</span>') + '</div>' +
-          '<div style="font-size:10px;color:#8ec5e8;word-break:break-all;margin-bottom:4px;">' + (d.tunnel_url || '—') + '</div>' + '<div style="font-size:10px;color:#ffd68f;background:rgba(255,214,143,0.08);border-left:2px solid #ffd68f;padding:4px 6px;margin-bottom:8px;word-break:break-word;"><b>Причина / статус:</b> ' + (d.reason || 'нет данных') + '</div>' +
+          '<div style="font-size:10px;color:#8ec5e8;word-break:break-all;margin-bottom:4px;">' + showUrl + '</div>' +
+          '<div style="font-size:10px;color:#ffd68f;background:rgba(255,214,143,0.08);border-left:2px solid #ffd68f;padding:4px 6px;margin-bottom:8px;word-break:break-word;"><b>Причина / статус:</b> ' + (reasonTxt || 'нет данных') + '</div>' +
           '<div><b>Гостей онлайн:</b> <span style="color:#ffd68f;font-weight:700;">' + guests + '</span></div>' +
           '<div style="margin-top:4px;">' + listHtml + '</div>';
       }
