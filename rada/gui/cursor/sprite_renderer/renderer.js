@@ -12,15 +12,6 @@
   var curImg = document.createElement('img');
   curImg.style.cssText = 'display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;';
   bhEl.appendChild(curImg);
-  var cache = { quasar: [], blackhole: [] };
-  for (var i = 0; i < 24; i++) {
-    var imQ = new Image();
-    imQ.src = 'http://127.0.0quasar/f' + ('0' + i).slice(-2) + '.png';
-    cache.quasar.push(imQ);
-  }
-  var imB = new Image();
-  imB.src = 'http://127.0.0blackhole/f00.png';
-  cache.blackhole.push(imB);
   var curTimer = null;
   function setDefaultGradient(){
     curImg.style.display = 'none';
@@ -35,25 +26,25 @@
     bhEl.style.height = '36px';
     bhEl.style.marginLeft = '-18px';
     bhEl.style.marginTop = '-18px';
-    if (mode === 'custom' && (kind === 'quasar' || kind === 'blackhole')) {
+    var frames = window.RADA_CURSOR_FRAMES || {};
+    var list = frames[kind] || [];
+    if (mode === 'custom' && list.length > 0) {
       bhEl.style.background = 'none';
       bhEl.style.boxShadow = 'none';
       bhEl.style.borderRadius = '0';
-      var list = cache[kind];
       var fi = 0;
-      curImg.onerror = setDefaultGradient;
       curImg.style.display = 'block';
-      curImg.src = list[0].src;
+      curImg.src = list[0];
       if (list.length > 1) {
         curTimer = setInterval(function(){
           fi = (fi + 1) % list.length;
-          curImg.src = list[fi].src;
+          curImg.src = list[fi];
         }, 45);
       }
-      try { localStorage.setItem('rada_gui_cur_kind', kind); localStorage.removeItem('rada_gui_custom'); } catch(e){}
+      try { localStorage.setItem('rada_gui_cur_kind', kind); } catch(e){}
     } else {
       setDefaultGradient();
-      try { localStorage.removeItem('rada_gui_cur_kind'); localStorage.removeItem('rada_gui_custom'); } catch(e){}
+      try { localStorage.removeItem('rada_gui_cur_kind'); } catch(e){}
     }
   };
   var savedKind = '';
@@ -67,6 +58,3 @@
   window.addEventListener('pointermove', function(e){ onMove(e.clientX, e.clientY); }, { passive: true, capture: true });
   window.addEventListener('mousemove', function(e){ onMove(e.clientX, e.clientY); }, { passive: true, capture: true });
 })();
-
-
-
