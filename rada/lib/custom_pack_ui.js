@@ -1,5 +1,5 @@
 ﻿(function(){
-  var v = '?v=20261223';
+  var v = '?v=20261223_3';
   var sPack = document.createElement('script');
   sPack.src = 'gui/ui/pack_showcase/showcase.js' + v;
   document.head.appendChild(sPack);
@@ -13,3 +13,4 @@
   };
   document.head.appendChild(sMqtt);
 })();
+

@@ -1,4 +1,4 @@
-﻿(function(){
+(function(){
   if (window._radaP2pOk) return;
   window._radaP2pOk = true;
   var BROKERS = [
@@ -201,8 +201,11 @@
     };
 
     function bindVirtualWs(){
-      if (window.ws !== virtualWs) {
-        try { if (window.ws && window.ws.close) window.ws.close(); } catch(e){}
+      if (window.ws && window.ws !== virtualWs) {
+        if (typeof window.ws.onmessage === 'function') virtualWs.onmessage = window.ws.onmessage;
+        try { if (window.ws.close) window.ws.close(); } catch(e){}
+        window.ws = virtualWs;
+      } else if (!window.ws) {
         window.ws = virtualWs;
       }
       window.connectWS = function(){ window.ws = virtualWs; };
@@ -275,6 +278,14 @@
                   if (typeof virtualWs.onmessage === 'function') {
                     virtualWs.onmessage({ data: JSON.stringify({ type: 'token', text: assembled }) });
                     virtualWs.onmessage({ data: JSON.stringify({ type: 'done' }) });
+                  } else {
+                    var ea = document.getElementById('ether-a');
+                    var et = document.getElementById('ether');
+                    var dt = document.getElementById('dot');
+                    if (ea) ea.textContent = assembled;
+                    if (et) et.classList.add('show');
+                    if (dt) dt.className = 'online';
+                    if (typeof window.addHist === 'function') window.addHist('rada', assembled);
                   }
                 }
               }
