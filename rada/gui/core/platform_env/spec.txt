@@ -1,0 +1,3 @@
+﻿Вход: navigator.userAgent, window.Capacitor и параметры экрана.
+Действие: определение текущей платформы выполнения (ПК, браузер или Android APK).
+Выход: глобальный объект window.RADA_ENV с флагами isMobile, isDesktop и isApk.

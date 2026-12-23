@@ -1,5 +1,5 @@
 ﻿(function(){
-  if (window._radaLensOk) return;
+  if ((window.RADA_ENV && window.RADA_ENV.isMobile) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || window._radaLensOk) return;
   window._radaLensOk = true;
   window._bhNdc = new THREE.Vector2(0, 0);
   window._bhAsp = innerWidth / Math.max(1, innerHeight);
@@ -52,3 +52,4 @@
   scanMats();
   setInterval(scanMats, 1500);
 })();
+
