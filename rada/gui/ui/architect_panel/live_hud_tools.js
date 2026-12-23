@@ -93,7 +93,7 @@
         cp.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ':' + String(secNow).padStart(2, '0') + ' • ' + String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + d.getFullYear();
       }
       var brokers = window.__RADA_ACTIVE_BROKERS__ || [];
-      if (brokers.length > 0) {
+      if (brokers.length > 0 || window.__RADA_CF_443_URL__) {
         if (!window.__RADA_NET_UP_SINCE__) window.__RADA_NET_UP_SINCE__ = Date.now(); upStart = window.__RADA_NET_UP_SINCE__;
         var upSec = Math.floor((Date.now() - upStart) / 1000);
         if (upSec > (window.__RADA_NET_BEST_SEC__ || 0)) window.__RADA_NET_BEST_SEC__ = upSec; localStorage.setItem('rada_net_best_sec', String(upSec)); bestUp = window.__RADA_NET_BEST_SEC__ || 0;

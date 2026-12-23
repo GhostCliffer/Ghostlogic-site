@@ -49,7 +49,7 @@
       });
     }
     rotateNow();
-    window._radaHandoverTimer = setInterval(rotateNow, hoSec * 1000);
+    // no artificial 13s disconnect
     pushMeshLog('OK', 'Эстафетный щит [' + (plan && plan.method_id ? plan.method_id : 'HO') + '] активен (ротация каждые ' + hoSec + 'с)');
   };
   function bootMesh(){
