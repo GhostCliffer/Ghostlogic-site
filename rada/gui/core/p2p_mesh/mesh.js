@@ -3,7 +3,7 @@
   window._radaP2pOk = true;
   var BROKERS = [
     { name: 'EMQX', url: 'wss://' + 'broker.emqx.io:8084/mqtt' },
-    { name: 'MOSQUITTO', url: 'wss://' + 'test.mosquitto.org:8081/mqtt' }
+    { name: 'MOSQUITTO', url: 'wss://' + 'test.mosquitto.org:8081' }
   ];
   var TOPIC_PRESENCE = 'ghostlogic/rada/arch/presence_v3';
   var TOPIC_REQ = 'ghostlogic/rada/arch/req_v3';
@@ -42,7 +42,7 @@
           var cid = 'rada_host_' + b.name + '_' + Math.random().toString(36).slice(2, 6);
           var cl = window.mqtt.connect(b.url, {
             clientId: cid,
-            keepalive: 12,
+            protocolVersion: 4, clean: true, keepalive: 20,
             reconnectPeriod: 3000,
             will: { topic: TOPIC_PRESENCE, payload: JSON.stringify({ status: 'offline', ts: Date.now() }), qos: 0, retain: true }
           });
@@ -234,7 +234,7 @@
       try {
         var cl = window.mqtt.connect(b.url, {
           clientId: myCid + '_' + b.name,
-          keepalive: 12,
+          protocolVersion: 4, clean: true, keepalive: 20,
           reconnectPeriod: 3000,
           will: { topic: TOPIC_REQ, payload: JSON.stringify({ type: 'bye', cid: myCid }), qos: 0 }
         });
@@ -297,3 +297,4 @@
   }
   bootMesh();
 })();
+
