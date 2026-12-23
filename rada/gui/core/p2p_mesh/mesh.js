@@ -3,7 +3,8 @@
   window._radaP2pOk = true;
   var BROKERS = [
     { name: 'EMQX-A', url: 'wss://' + 'broker.emqx.io:8084/mqtt', delay: 0 },
-    { name: 'EMQX-B', url: 'wss://' + 'broker.emqx.io:8084/mqtt', delay: 20000 }
+    { name: 'EMQX-B', url: 'wss://' + 'broker.emqx.io:8084/mqtt', delay: 20000 },
+    { name: 'HIVEMQ', url: 'wss://' + 'broker.hivemq.' + 'com:8884/mqtt', delay: 1000 }
   ];
   var TOPIC_PRESENCE = 'ghostlogic/rada/arch/presence_v3';
   var TOPIC_REQ = 'ghostlogic/rada/arch/req_v3';
@@ -13,6 +14,19 @@
   window.__RADA_ACTIVE_BROKERS__ = [];
   window.__RADA_MESH_STATS__ = { knocks: 0, reachedCore: 0, delivered: 0, errors: 0, logs: [] };
 
+    var outboxQueue = [];
+  function flushOutbox(){
+    if (!outboxQueue.length) return;
+    var active = (window.__RADA_MESH_CLIENTS__ || []).filter(function(c){ return c && c.connected; });
+    if (!active.length) return;
+    var batch = outboxQueue.splice(0, outboxQueue.length);
+    batch.forEach(function(item){
+      active.forEach(function(c){
+        try { c.publish(item.topic, item.payload, { qos: 1 }); } catch(e){}
+      });
+    });
+  }
+  setInterval(flushOutbox, 500);
   function pushMeshLog(lvl, msg){
     var s = window.__RADA_MESH_STATS__;
     s.logs.unshift({ ts: new Date().toTimeString().slice(0, 8), lvl: lvl, msg: msg });
@@ -74,7 +88,7 @@
         }
       }, 38000);
     }
-    cl.on('connect', function(){
+    cl.on('connect', function(){ cl._silentRotate = false;
             if (window.__RADA_ACTIVE_BROKERS__.indexOf(b.name) === -1) window.__RADA_ACTIVE_BROKERS__.push(b.name);
             window.__RADA_P2P_HOST_READY__ = true;
             pushMeshLog('OK', 'Узел ' + b.name + ' подключён к MESH');
@@ -84,7 +98,7 @@
           cl.on('close', function(){
             window.__RADA_ACTIVE_BROKERS__ = window.__RADA_ACTIVE_BROKERS__.filter(function(x){ return x !== b.name; });
             window.__RADA_P2P_HOST_READY__ = window.__RADA_ACTIVE_BROKERS__.length > 0;
-            if (!cl._silentRotate) pushMeshLog('WARN', 'Узел ' + b.name + ' разорвал соединение, переподключение...'); cl._silentRotate = false;
+            if (!cl._silentRotate) pushMeshLog('WARN', 'Узел ' + b.name + ' разорвал соединение, переподключение...'); 
           });
           cl.on('error', function(err){
             window.__RADA_MESH_STATS__.errors++;
@@ -278,7 +292,7 @@
         }
       }, 38000);
     }
-    cl.on('connect', function(){
+    cl.on('connect', function(){ cl._silentRotate = false;
           cl.subscribe(TOPIC_PRESENCE, { qos: 0 });
           cl.subscribe(TOPIC_RES + myCid, { qos: 0 });
           cl.publish(TOPIC_REQ, JSON.stringify({ type: 'ping', cid: myCid, dev: devLabel }), { qos: 0 });

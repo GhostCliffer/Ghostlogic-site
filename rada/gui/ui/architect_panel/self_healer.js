@@ -57,7 +57,7 @@
       'cl.on("connect", function(){ parent.postMessage({ sb: 1, ev: "ok" }, "*"); });' +
       'cl.on("close", function(){ parent.postMessage({ sb: 1, ev: "err" }, "*"); });' +
       'cl.on("error", function(){ parent.postMessage({ sb: 1, ev: "err" }, "*"); });' +
-      'setInterval(function(){ if(cl){ cl.options.clientId = "rada_sb_" + Date.now().toString(36); try{ cl.end(true, function(){ cl.reconnect(); }); }catch(e){} } }, ' + hoMs + '); setInterval(function(){ if(cl && cl.connected) cl.publish("ghostlogic/rada/arch/sb_hb", JSON.stringify({t:Date.now()}), {qos:1}); }, ' + jit + ');' +
+      'setInterval(function(){ if(cl && cl.connected) cl.publish("ghostlogic/rada/arch/sb_hb", JSON.stringify({t:Date.now()}), {qos:1}); }, ' + jit + ');' +
     '<\/script>');
     doc.close();
 
