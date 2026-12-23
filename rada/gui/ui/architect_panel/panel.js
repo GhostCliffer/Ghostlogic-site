@@ -299,7 +299,7 @@
     if (coreOk && !g.ollama_ok) window.logEternalError('ollama 11434 не отвечает');
 
         if (ready) {
-      if (!netUpSince) netUpSince = Date.now();
+      if (!window.__RADA_NET_UP_SINCE__) window.__RADA_NET_UP_SINCE__ = Date.now(); netUpSince = window.__RADA_NET_UP_SINCE__;
       if (netDownAt) {
         var downSec = Math.max(1, Math.round((Date.now() - netDownAt) / 1000));
         netOutages.unshift(new Date().toTimeString().slice(0, 8) + ' (пауза ' + downSec + 'с)');
@@ -307,16 +307,16 @@
         netDownAt = 0;
       }
       var curUp = Math.floor((Date.now() - netUpSince) / 1000);
-      if (curUp > netBestSec) netBestSec = curUp;
+      if (curUp > (window.__RADA_NET_BEST_SEC__ || 0)) window.__RADA_NET_BEST_SEC__ = curUp; netBestSec = window.__RADA_NET_BEST_SEC__ || 0;
     } else {
       if (netUpSince && !netDownAt) netDownAt = Date.now();
-      netUpSince = 0;
+      netUpSince = 0; window.__RADA_NET_UP_SINCE__ = 0;
     }
     var curUpStr = ready && netUpSince ? fmtDur((Date.now() - netUpSince) / 1000) : '00:00';
     var bestUpStr = fmtDur(netBestSec);
     var outHtml = netOutages.length ? ('Обрывы связи: <span style="color:#ff8a96;">' + netOutages.join(' • ') + '</span>') : '<span style="color:#47e89b;">Полных обрывов связи: 0</span>';
     var hCss = 'font-size:11px;font-weight:700;letter-spacing:2px;color:#ffd68f;margin-bottom:8px;';
-    document.getElementById('god-card-hw').innerHTML =
+    if (!document.getElementById('smooth-cpu-bar')) document.getElementById('god-card-hw').innerHTML =
       '<div style="' + hCss + '">1. МАТЕРИЯ И НЕЙРОЯДРО</div>' +
       '<div style="font-size:11.5px;margin-bottom:8px;">API: ' + (coreOk ? '<b style="color:#47e89b;">В СЕТИ</b>' : '<b style="color:#ff6b7a;">НЕТ</b>') + ' • Ollama: ' + (g.ollama_ok ? '<b style="color:#47e89b;">АКТИВНА</b>' : '<b style="color:#ff6b7a;">ОСТАНОВЛЕНА</b>') + '</div>' +
       makeHoloBar('ПРОЦЕССОР (CPU)', g.cpu, '', '#6ef3ff') +

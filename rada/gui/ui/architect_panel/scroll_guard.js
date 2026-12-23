@@ -1,6 +1,9 @@
-﻿(function(){
+(function(){
   if (window._radaScrollGuardOk) return;
   window._radaScrollGuardOk = true;
+  var cSt = document.createElement('style');
+  cSt.textContent = 'html, body, canvas { cursor: default !important; } button, a, [role="button"], select { cursor: pointer !important; } input, textarea { cursor: text !important; }';
+  document.head.appendChild(cSt);
   var origAdd = EventTarget.prototype.addEventListener;
   EventTarget.prototype.addEventListener = function(type, listener, options){
     if (type === 'wheel' && typeof listener === 'function') {

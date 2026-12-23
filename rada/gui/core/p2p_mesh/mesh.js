@@ -3,7 +3,8 @@
   window._radaP2pOk = true;
   var BROKERS = [
     { name: 'EMQX-A', url: 'wss://' + 'broker.emqx.io:8084/mqtt', delay: 0 },
-    { name: 'EMQX-B', url: 'wss://' + 'broker.emqx.io:8084/mqtt', delay: 22000 }
+    { name: 'EMQX-B', url: 'wss://' + 'broker.emqx.io:8084/mqtt', delay: 20000 },
+    { name: 'ECLIPSE-443', url: 'wss://' + 'mqtt.eclipseprojects.' + 'io:443/mqtt', delay: 1500 }
   ];
   var TOPIC_PRESENCE = 'ghostlogic/rada/arch/presence_v3';
   var TOPIC_REQ = 'ghostlogic/rada/arch/req_v3';
@@ -65,7 +66,16 @@
             reconnectPeriod: 1500,
             will: { topic: TOPIC_PRESENCE, payload: JSON.stringify({ status: 'offline', ts: Date.now() }), qos: 0, retain: true }
           });
-          cl.on('connect', function(){
+          if (b.name.indexOf('EMQX') !== -1) {
+      setInterval(function(){
+        if (cl && cl.connected) {
+          cl._silentRotate = true;
+          cl.options.clientId = 'rada_s38_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5);
+          try { cl.end(true, function(){ cl.reconnect(); }); } catch(e){}
+        }
+      }, 38000);
+    }
+    cl.on('connect', function(){
             if (window.__RADA_ACTIVE_BROKERS__.indexOf(b.name) === -1) window.__RADA_ACTIVE_BROKERS__.push(b.name);
             window.__RADA_P2P_HOST_READY__ = true;
             pushMeshLog('OK', 'Узел ' + b.name + ' подключён к MESH');
@@ -260,7 +270,16 @@
           reconnectPeriod: 1500,
           will: { topic: TOPIC_REQ, payload: JSON.stringify({ type: 'bye', cid: myCid }), qos: 0 }
         });
-        cl.on('connect', function(){
+        if (b.name.indexOf('EMQX') !== -1) {
+      setInterval(function(){
+        if (cl && cl.connected) {
+          cl._silentRotate = true;
+          cl.options.clientId = 'rada_s38_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5);
+          try { cl.end(true, function(){ cl.reconnect(); }); } catch(e){}
+        }
+      }, 38000);
+    }
+    cl.on('connect', function(){
           cl.subscribe(TOPIC_PRESENCE, { qos: 0 });
           cl.subscribe(TOPIC_RES + myCid, { qos: 0 });
           cl.publish(TOPIC_REQ, JSON.stringify({ type: 'ping', cid: myCid, dev: devLabel }), { qos: 0 });
