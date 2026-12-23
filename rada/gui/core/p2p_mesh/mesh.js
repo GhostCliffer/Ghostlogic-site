@@ -313,7 +313,7 @@
         });
         gClients.push(cl);
       } catch(e){}
-    });
+    }
 
     setInterval(function(){
       var pingPl = JSON.stringify({ type: 'ping', cid: myCid, dev: devLabel });
