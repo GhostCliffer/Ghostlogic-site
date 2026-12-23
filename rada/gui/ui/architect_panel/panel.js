@@ -1,4 +1,4 @@
-﻿(function(){
+(function(){
   if (window._radaArchPanelOk) return;
   window._radaArchPanelOk = true;
   var isAndroid = Boolean(window.Capacitor) || /Android/i.test(navigator.userAgent);
@@ -6,11 +6,38 @@
   if (!isLocal) return;
 
   var apiBase = 'http://' + '127.0.0.' + '1:' + (80 * 100);
-  var topRight = document.getElementById('top-right');
+    var topRight = document.getElementById('top-right');
   var devBtn = document.createElement('button');
-  devBtn.textContent = 'ПАНЕЛЬ АРХИТЕКТОРА';
-  devBtn.style.cssText = 'background:rgba(6,18,38,0.88);border:1px solid rgba(110,243,255,0.8);color:#6ef3ff;padding:4px 10px;font-size:9px;font-weight:700;letter-spacing:1.4px;cursor:pointer;margin-right:4px;';
+  devBtn.textContent = '◈';
+  devBtn.title = 'Меню Архитектора';
+  devBtn.style.cssText = 'background:rgba(6,18,38,0.9);border:1px solid rgba(110,243,255,0.8);color:#6ef3ff;width:38px;height:30px;font-size:17px;border-radius:3px;font-weight:700;cursor:pointer;margin-right:6px;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 0 10px rgba(110,243,255,0.25);';
   if (topRight) topRight.insertBefore(devBtn, topRight.firstChild);
+
+  var miniNav = document.createElement('div');
+  miniNav.id = 'arch-mini-nav';
+  miniNav.style.cssText = 'position:fixed;top:48px;right:215px;z-index:99991;width:235px;background:rgba(4,12,26,0.96);border:1px solid rgba(110,243,255,0.6);border-radius:3px;padding:6px;display:none;flex-direction:column;gap:4px;box-shadow:0 12px 36px rgba(0,0,0,0.88);font-family:"Jura","Segoe UI",sans-serif;';
+  miniNav.innerHTML =
+    '<div style="font-size:9px;letter-spacing:1.8px;color:#ffd68f;padding:3px 8px;border-bottom:1px solid rgba(110,243,255,0.2);">КОНТУР АРХИТЕКТОРА</div>' +
+    '<button id="mn-open-panel" style="text-align:left;background:rgba(110,243,255,0.1);border:1px solid rgba(110,243,255,0.35);color:#dff6ff;padding:6px 9px;font-size:11px;cursor:pointer;">◈ Панель Архитектора</button>' +
+    '<button id="mn-open-packs" style="text-align:left;background:rgba(255,214,143,0.1);border:1px solid rgba(255,214,143,0.35);color:#ffd68f;padding:6px 9px;font-size:11px;cursor:pointer;">✦ Авторская персонализация</button>' +
+    '<button id="mn-open-folder" style="text-align:left;background:rgba(110,243,255,0.06);border:1px solid rgba(110,243,255,0.25);color:#9ad8f5;padding:6px 9px;font-size:11px;cursor:pointer;">▤ Папка кастомизации</button>';
+  document.body.appendChild(miniNav);
+
+  document.getElementById('mn-open-panel').onclick = function(){ miniNav.style.display = 'none'; setPanelOpen(true); };
+  document.getElementById('mn-open-packs').onclick = function(){
+    miniNav.style.display = 'none';
+    var b = document.getElementById('btn-author-pack');
+    if (b) b.click();
+  };
+  document.getElementById('mn-open-folder').onclick = function(){
+    miniNav.style.display = 'none';
+    fetch(apiBase + '/api/custom_pack/apply', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ action: 'open_folder' }) });
+  };
+  document.addEventListener('pointerdown', function(e){
+    if (miniNav.style.display === 'flex' && e.target !== devBtn && !miniNav.contains(e.target)) {
+      miniNav.style.display = 'none';
+    }
+  });
 
   window.logEternalError = function(rawText){
     var s = String(rawText || '');
@@ -99,7 +126,50 @@
     panel.style.display = open ? 'flex' : 'none';
     setBackgroundGuiActive(!open);
     if (open) {
-      pollConsole();
+        function packCosmosHud(){
+    var rHud = document.getElementById('real-nav-hud');
+    if (!rHud || rHud.dataset.packed === '1') return;
+    rHud.dataset.packed = '1';
+    var tl = document.getElementById('top-left');
+    var cBtn = document.createElement('button');
+    cBtn.id = 'cosmos-toggle-btn';
+    cBtn.textContent = '✦ КОСМОС ▾';
+    cBtn.style.cssText = 'pointer-events:auto;background:rgba(8,18,34,0.9);border:1px solid rgba(135,195,255,0.55);color:#dff6ff;height:30px;padding:0 11px;font-family:"Jura","Segoe UI",sans-serif;font-size:10px;font-weight:700;letter-spacing:1.5px;cursor:pointer;margin-left:8px;border-radius:3px;';
+    if (tl) tl.appendChild(cBtn);
+
+    rHud.style.cssText = 'position:fixed;top:48px;left:220px;z-index:99990;width:230px;background:rgba(4,12,26,0.96);border:1px solid rgba(135,195,255,0.55);border-radius:3px;padding:8px;display:none;flex-direction:column;gap:4px;box-shadow:0 12px 36px rgba(0,0,0,0.88);pointer-events:auto;';
+    Array.from(rHud.children).forEach(function(ch){
+      if (ch.tagName === 'BUTTON') {
+        ch.style.width = '100%';
+        ch.style.textAlign = 'left';
+        ch.style.padding = '5px 8px';
+        ch.style.fontSize = '10.5px';
+      } else {
+        ch.style.fontSize = '9.5px';
+        ch.style.padding = '2px 4px 4px 4px';
+        ch.style.borderBottom = '1px solid rgba(135,195,255,0.2)';
+      }
+    });
+    document.body.appendChild(rHud);
+
+    cBtn.onclick = function(e){
+      if (e) e.stopPropagation();
+      var open = (rHud.style.display === 'none');
+      rHud.style.display = open ? 'flex' : 'none';
+      cBtn.style.borderColor = open ? '#ffd68f' : 'rgba(135,195,255,0.55)';
+      cBtn.style.color = open ? '#ffd68f' : '#dff6ff';
+    };
+    document.addEventListener('pointerdown', function(e){
+      if (rHud.style.display === 'flex' && e.target !== cBtn && !rHud.contains(e.target)) {
+        rHud.style.display = 'none';
+        cBtn.style.borderColor = 'rgba(135,195,255,0.55)';
+        cBtn.style.color = '#dff6ff';
+      }
+    });
+  }
+  packCosmosHud();
+  setInterval(packCosmosHud, 600);
+  pollConsole();
       if (!holoTimer) {
         holoTimer = setInterval(function(){
           var t = performance.now() * 0.002;
@@ -128,7 +198,7 @@
     }
   }
 
-  devBtn.onclick = function(){ setPanelOpen(panel.style.display === 'none'); };
+  devBtn.onclick = function(){ miniNav.style.display = (miniNav.style.display === 'none') ? 'flex' : 'none'; };
   document.getElementById('dev-close').onclick = function(){ setPanelOpen(false); };
   document.addEventListener('keydown', function(e){
     if (panel.style.display === 'flex' && e.key === 'Escape') {
@@ -150,18 +220,147 @@
     this.textContent = onlyHogs ? 'ФИЛЬТР: ПОЖИРАТЕЛИ RAM' : 'ФИЛЬТР: ВСЕ';
     this.style.borderColor = onlyHogs ? '#ff8a96' : 'rgba(110,243,255,0.65)';
     this.style.color = onlyHogs ? '#ff8a96' : '#6ef3ff';
-    pollConsole();
+      function packCosmosHud(){
+    var rHud = document.getElementById('real-nav-hud');
+    if (!rHud || rHud.dataset.packed === '1') return;
+    rHud.dataset.packed = '1';
+    var tl = document.getElementById('top-left');
+    var cBtn = document.createElement('button');
+    cBtn.id = 'cosmos-toggle-btn';
+    cBtn.textContent = '✦ КОСМОС ▾';
+    cBtn.style.cssText = 'pointer-events:auto;background:rgba(8,18,34,0.9);border:1px solid rgba(135,195,255,0.55);color:#dff6ff;height:30px;padding:0 11px;font-family:"Jura","Segoe UI",sans-serif;font-size:10px;font-weight:700;letter-spacing:1.5px;cursor:pointer;margin-left:8px;border-radius:3px;';
+    if (tl) tl.appendChild(cBtn);
+
+    rHud.style.cssText = 'position:fixed;top:48px;left:220px;z-index:99990;width:230px;background:rgba(4,12,26,0.96);border:1px solid rgba(135,195,255,0.55);border-radius:3px;padding:8px;display:none;flex-direction:column;gap:4px;box-shadow:0 12px 36px rgba(0,0,0,0.88);pointer-events:auto;';
+    Array.from(rHud.children).forEach(function(ch){
+      if (ch.tagName === 'BUTTON') {
+        ch.style.width = '100%';
+        ch.style.textAlign = 'left';
+        ch.style.padding = '5px 8px';
+        ch.style.fontSize = '10.5px';
+      } else {
+        ch.style.fontSize = '9.5px';
+        ch.style.padding = '2px 4px 4px 4px';
+        ch.style.borderBottom = '1px solid rgba(135,195,255,0.2)';
+      }
+    });
+    document.body.appendChild(rHud);
+
+    cBtn.onclick = function(e){
+      if (e) e.stopPropagation();
+      var open = (rHud.style.display === 'none');
+      rHud.style.display = open ? 'flex' : 'none';
+      cBtn.style.borderColor = open ? '#ffd68f' : 'rgba(135,195,255,0.55)';
+      cBtn.style.color = open ? '#ffd68f' : '#dff6ff';
+    };
+    document.addEventListener('pointerdown', function(e){
+      if (rHud.style.display === 'flex' && e.target !== cBtn && !rHud.contains(e.target)) {
+        rHud.style.display = 'none';
+        cBtn.style.borderColor = 'rgba(135,195,255,0.55)';
+        cBtn.style.color = '#dff6ff';
+      }
+    });
+  }
+  packCosmosHud();
+  setInterval(packCosmosHud, 600);
+  pollConsole();
   };
   document.getElementById('god-search').oninput = function(){
     searchQ = (this.value || '').toLowerCase().trim();
-    pollConsole();
+      function packCosmosHud(){
+    var rHud = document.getElementById('real-nav-hud');
+    if (!rHud || rHud.dataset.packed === '1') return;
+    rHud.dataset.packed = '1';
+    var tl = document.getElementById('top-left');
+    var cBtn = document.createElement('button');
+    cBtn.id = 'cosmos-toggle-btn';
+    cBtn.textContent = '✦ КОСМОС ▾';
+    cBtn.style.cssText = 'pointer-events:auto;background:rgba(8,18,34,0.9);border:1px solid rgba(135,195,255,0.55);color:#dff6ff;height:30px;padding:0 11px;font-family:"Jura","Segoe UI",sans-serif;font-size:10px;font-weight:700;letter-spacing:1.5px;cursor:pointer;margin-left:8px;border-radius:3px;';
+    if (tl) tl.appendChild(cBtn);
+
+    rHud.style.cssText = 'position:fixed;top:48px;left:220px;z-index:99990;width:230px;background:rgba(4,12,26,0.96);border:1px solid rgba(135,195,255,0.55);border-radius:3px;padding:8px;display:none;flex-direction:column;gap:4px;box-shadow:0 12px 36px rgba(0,0,0,0.88);pointer-events:auto;';
+    Array.from(rHud.children).forEach(function(ch){
+      if (ch.tagName === 'BUTTON') {
+        ch.style.width = '100%';
+        ch.style.textAlign = 'left';
+        ch.style.padding = '5px 8px';
+        ch.style.fontSize = '10.5px';
+      } else {
+        ch.style.fontSize = '9.5px';
+        ch.style.padding = '2px 4px 4px 4px';
+        ch.style.borderBottom = '1px solid rgba(135,195,255,0.2)';
+      }
+    });
+    document.body.appendChild(rHud);
+
+    cBtn.onclick = function(e){
+      if (e) e.stopPropagation();
+      var open = (rHud.style.display === 'none');
+      rHud.style.display = open ? 'flex' : 'none';
+      cBtn.style.borderColor = open ? '#ffd68f' : 'rgba(135,195,255,0.55)';
+      cBtn.style.color = open ? '#ffd68f' : '#dff6ff';
+    };
+    document.addEventListener('pointerdown', function(e){
+      if (rHud.style.display === 'flex' && e.target !== cBtn && !rHud.contains(e.target)) {
+        rHud.style.display = 'none';
+        cBtn.style.borderColor = 'rgba(135,195,255,0.55)';
+        cBtn.style.color = '#dff6ff';
+      }
+    });
+  }
+  packCosmosHud();
+  setInterval(packCosmosHud, 600);
+  pollConsole();
   };
   document.getElementById('god-clear-err').onclick = function(){
     fetch(apiBase + '/api/god/errors', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ clear: true })
-    }).then(function(){ pollConsole(); });
+    }).then(function(){   function packCosmosHud(){
+    var rHud = document.getElementById('real-nav-hud');
+    if (!rHud || rHud.dataset.packed === '1') return;
+    rHud.dataset.packed = '1';
+    var tl = document.getElementById('top-left');
+    var cBtn = document.createElement('button');
+    cBtn.id = 'cosmos-toggle-btn';
+    cBtn.textContent = '✦ КОСМОС ▾';
+    cBtn.style.cssText = 'pointer-events:auto;background:rgba(8,18,34,0.9);border:1px solid rgba(135,195,255,0.55);color:#dff6ff;height:30px;padding:0 11px;font-family:"Jura","Segoe UI",sans-serif;font-size:10px;font-weight:700;letter-spacing:1.5px;cursor:pointer;margin-left:8px;border-radius:3px;';
+    if (tl) tl.appendChild(cBtn);
+
+    rHud.style.cssText = 'position:fixed;top:48px;left:220px;z-index:99990;width:230px;background:rgba(4,12,26,0.96);border:1px solid rgba(135,195,255,0.55);border-radius:3px;padding:8px;display:none;flex-direction:column;gap:4px;box-shadow:0 12px 36px rgba(0,0,0,0.88);pointer-events:auto;';
+    Array.from(rHud.children).forEach(function(ch){
+      if (ch.tagName === 'BUTTON') {
+        ch.style.width = '100%';
+        ch.style.textAlign = 'left';
+        ch.style.padding = '5px 8px';
+        ch.style.fontSize = '10.5px';
+      } else {
+        ch.style.fontSize = '9.5px';
+        ch.style.padding = '2px 4px 4px 4px';
+        ch.style.borderBottom = '1px solid rgba(135,195,255,0.2)';
+      }
+    });
+    document.body.appendChild(rHud);
+
+    cBtn.onclick = function(e){
+      if (e) e.stopPropagation();
+      var open = (rHud.style.display === 'none');
+      rHud.style.display = open ? 'flex' : 'none';
+      cBtn.style.borderColor = open ? '#ffd68f' : 'rgba(135,195,255,0.55)';
+      cBtn.style.color = open ? '#ffd68f' : '#dff6ff';
+    };
+    document.addEventListener('pointerdown', function(e){
+      if (rHud.style.display === 'flex' && e.target !== cBtn && !rHud.contains(e.target)) {
+        rHud.style.display = 'none';
+        cBtn.style.borderColor = 'rgba(135,195,255,0.55)';
+        cBtn.style.color = '#dff6ff';
+      }
+    });
+  }
+  packCosmosHud();
+  setInterval(packCosmosHud, 600);
+  pollConsole(); });
   };
 
   var footerBar = document.createElement('div');
@@ -175,7 +374,50 @@
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ pid: pid })
-    }).then(function(){ pollConsole(); });
+    }).then(function(){   function packCosmosHud(){
+    var rHud = document.getElementById('real-nav-hud');
+    if (!rHud || rHud.dataset.packed === '1') return;
+    rHud.dataset.packed = '1';
+    var tl = document.getElementById('top-left');
+    var cBtn = document.createElement('button');
+    cBtn.id = 'cosmos-toggle-btn';
+    cBtn.textContent = '✦ КОСМОС ▾';
+    cBtn.style.cssText = 'pointer-events:auto;background:rgba(8,18,34,0.9);border:1px solid rgba(135,195,255,0.55);color:#dff6ff;height:30px;padding:0 11px;font-family:"Jura","Segoe UI",sans-serif;font-size:10px;font-weight:700;letter-spacing:1.5px;cursor:pointer;margin-left:8px;border-radius:3px;';
+    if (tl) tl.appendChild(cBtn);
+
+    rHud.style.cssText = 'position:fixed;top:48px;left:220px;z-index:99990;width:230px;background:rgba(4,12,26,0.96);border:1px solid rgba(135,195,255,0.55);border-radius:3px;padding:8px;display:none;flex-direction:column;gap:4px;box-shadow:0 12px 36px rgba(0,0,0,0.88);pointer-events:auto;';
+    Array.from(rHud.children).forEach(function(ch){
+      if (ch.tagName === 'BUTTON') {
+        ch.style.width = '100%';
+        ch.style.textAlign = 'left';
+        ch.style.padding = '5px 8px';
+        ch.style.fontSize = '10.5px';
+      } else {
+        ch.style.fontSize = '9.5px';
+        ch.style.padding = '2px 4px 4px 4px';
+        ch.style.borderBottom = '1px solid rgba(135,195,255,0.2)';
+      }
+    });
+    document.body.appendChild(rHud);
+
+    cBtn.onclick = function(e){
+      if (e) e.stopPropagation();
+      var open = (rHud.style.display === 'none');
+      rHud.style.display = open ? 'flex' : 'none';
+      cBtn.style.borderColor = open ? '#ffd68f' : 'rgba(135,195,255,0.55)';
+      cBtn.style.color = open ? '#ffd68f' : '#dff6ff';
+    };
+    document.addEventListener('pointerdown', function(e){
+      if (rHud.style.display === 'flex' && e.target !== cBtn && !rHud.contains(e.target)) {
+        rHud.style.display = 'none';
+        cBtn.style.borderColor = 'rgba(135,195,255,0.55)';
+        cBtn.style.color = '#dff6ff';
+      }
+    });
+  }
+  packCosmosHud();
+  setInterval(packCosmosHud, 600);
+  pollConsole(); });
   };
 
   function makeHoloBar(label, pct, sub, color){
@@ -282,6 +524,49 @@
       : '<div style="color:#7c96b2;font-size:11px;">Лента чиста...</div>';
     logsEl.scrollTop = savedLogScroll;
   }
+    function packCosmosHud(){
+    var rHud = document.getElementById('real-nav-hud');
+    if (!rHud || rHud.dataset.packed === '1') return;
+    rHud.dataset.packed = '1';
+    var tl = document.getElementById('top-left');
+    var cBtn = document.createElement('button');
+    cBtn.id = 'cosmos-toggle-btn';
+    cBtn.textContent = '✦ КОСМОС ▾';
+    cBtn.style.cssText = 'pointer-events:auto;background:rgba(8,18,34,0.9);border:1px solid rgba(135,195,255,0.55);color:#dff6ff;height:30px;padding:0 11px;font-family:"Jura","Segoe UI",sans-serif;font-size:10px;font-weight:700;letter-spacing:1.5px;cursor:pointer;margin-left:8px;border-radius:3px;';
+    if (tl) tl.appendChild(cBtn);
+
+    rHud.style.cssText = 'position:fixed;top:48px;left:220px;z-index:99990;width:230px;background:rgba(4,12,26,0.96);border:1px solid rgba(135,195,255,0.55);border-radius:3px;padding:8px;display:none;flex-direction:column;gap:4px;box-shadow:0 12px 36px rgba(0,0,0,0.88);pointer-events:auto;';
+    Array.from(rHud.children).forEach(function(ch){
+      if (ch.tagName === 'BUTTON') {
+        ch.style.width = '100%';
+        ch.style.textAlign = 'left';
+        ch.style.padding = '5px 8px';
+        ch.style.fontSize = '10.5px';
+      } else {
+        ch.style.fontSize = '9.5px';
+        ch.style.padding = '2px 4px 4px 4px';
+        ch.style.borderBottom = '1px solid rgba(135,195,255,0.2)';
+      }
+    });
+    document.body.appendChild(rHud);
+
+    cBtn.onclick = function(e){
+      if (e) e.stopPropagation();
+      var open = (rHud.style.display === 'none');
+      rHud.style.display = open ? 'flex' : 'none';
+      cBtn.style.borderColor = open ? '#ffd68f' : 'rgba(135,195,255,0.55)';
+      cBtn.style.color = open ? '#ffd68f' : '#dff6ff';
+    };
+    document.addEventListener('pointerdown', function(e){
+      if (rHud.style.display === 'flex' && e.target !== cBtn && !rHud.contains(e.target)) {
+        rHud.style.display = 'none';
+        cBtn.style.borderColor = 'rgba(135,195,255,0.55)';
+        cBtn.style.color = '#dff6ff';
+      }
+    });
+  }
+  packCosmosHud();
+  setInterval(packCosmosHud, 600);
   pollConsole();
   setInterval(pollConsole, 2500);
 })();
