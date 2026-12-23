@@ -7,7 +7,7 @@
   if (!st.parentNode) document.head.appendChild(st);
   var bhEl = document.getElementById('rada-bh-cursor') || document.createElement('div');
   bhEl.id = 'rada-bh-cursor';
-  bhEl.style.cssText = 'position:fixed;top:0;left:0;width:84px;height:84px;margin-left:-42px;margin-top:-42px;pointer-events:none;z-index:999999;will-change:transform;display:block;';
+  bhEl.style.cssText = 'position:fixed;top:0;left:0;width:104px;height:104px;margin-left:-52px;margin-top:-52px;pointer-events:none;z-index:999999;will-change:transform;display:block;';
   if (!bhEl.parentNode) document.body.appendChild(bhEl);
   var curImg = document.createElement('img');
   curImg.style.cssText = 'display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;';
@@ -22,10 +22,10 @@
   window.setRadaGuiCursor = function(mode, kind){
     if (curTimer) { clearInterval(curTimer); curTimer = null; }
     bhEl.style.display = 'block';
-    bhEl.style.width = '84px';
-    bhEl.style.height = '84px';
-    bhEl.style.marginLeft = '-42px';
-    bhEl.style.marginTop = '-42px';
+    bhEl.style.width = '104px';
+    bhEl.style.height = '104px';
+    bhEl.style.marginLeft = '-52px';
+    bhEl.style.marginTop = '-52px';
     var frames = window.RADA_CURSOR_FRAMES || {};
     var list = frames[kind] || [];
     if (mode === 'custom' && list.length > 0) {
@@ -58,5 +58,6 @@
   window.addEventListener('pointermove', function(e){ onMove(e.clientX, e.clientY); }, { passive: true, capture: true });
   window.addEventListener('mousemove', function(e){ onMove(e.clientX, e.clientY); }, { passive: true, capture: true });
 })();
+
 
 
