@@ -2,8 +2,7 @@
   if (window._radaP2pOk) return;
   window._radaP2pOk = true;
   var BROKERS = [
-    { name: 'EMQX', url: 'wss://' + 'broker.emqx.io:8084/mqtt' },
-    { name: 'MOSQUITTO', url: 'wss://' + 'test.mosquitto.org:8081' }
+    { name: 'EMQX', url: 'wss://' + 'broker.emqx.io:8084/mqtt' }
   ];
   var TOPIC_PRESENCE = 'ghostlogic/rada/arch/presence_v3';
   var TOPIC_REQ = 'ghostlogic/rada/arch/req_v3';
@@ -39,11 +38,11 @@
 
       BROKERS.forEach(function(b){
         try {
-          var cid = 'rada_host_' + b.name + '_' + Math.random().toString(36).slice(2, 6);
+          var cid = 'rada_host_' + b.name + '_' + Date.now().toString(36) + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
           var cl = window.mqtt.connect(b.url, {
             clientId: cid,
-            protocolVersion: 4, clean: true, keepalive: 15,
-            reconnectPeriod: 3000,
+            protocolVersion: 4, clean: true, reschedulePings: false, keepalive: 5, connectTimeout: 15000,
+            reconnectPeriod: 1500,
             will: { topic: TOPIC_PRESENCE, payload: JSON.stringify({ status: 'offline', ts: Date.now() }), qos: 0, retain: true }
           });
           cl.on('connect', function(){
@@ -177,7 +176,7 @@
             }
             return;
           }
-          var reqId = 'req_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+          var reqId = 'req_' + Date.now() + '_' + Date.now().toString(36) + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
           chunkBuffers[reqId] = { total: 0, parts: {}, done: false };
           setTrace('1/4 ОТПРАВЛЯЮ ПАКЕТ В MESH...', '#ffd68f', 0);
           var pkt = JSON.stringify({ type: 'ask', id: reqId, cid: myCid, dev: devLabel, text: parsed.text });
@@ -237,8 +236,8 @@
       try {
         var cl = window.mqtt.connect(b.url, {
           clientId: myCid + '_' + b.name,
-          protocolVersion: 4, clean: true, keepalive: 15,
-          reconnectPeriod: 3000,
+          protocolVersion: 4, clean: true, reschedulePings: false, keepalive: 5, connectTimeout: 15000,
+          reconnectPeriod: 1500,
           will: { topic: TOPIC_REQ, payload: JSON.stringify({ type: 'bye', cid: myCid }), qos: 0 }
         });
         cl.on('connect', function(){

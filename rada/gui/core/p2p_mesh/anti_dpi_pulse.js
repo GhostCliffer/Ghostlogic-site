@@ -1,4 +1,4 @@
-﻿(function(){
+(function(){
   if (window._radaAntiDpiOk) return;
   window._radaAntiDpiOk = true;
 
@@ -11,7 +11,7 @@
       for (var i = 0; i < list.length; i++) {
         var c = list[i];
         if (c && c.connected) {
-          try { c.publish('ghostlogic/rada/arch/hb_v3', payload, { qos: 0 }); } catch(e){}
+          try { c.publish('ghostlogic/rada/arch/hb_v3', payload, { qos: 1 }); } catch(e){}
         }
       }
       schedulePulse();
