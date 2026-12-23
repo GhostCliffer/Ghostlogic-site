@@ -209,6 +209,12 @@
     }
   }, true);
 
+    var netUpSince = 0, netBestSec = 0, netDownAt = 0, netOutages = [];
+  function fmtDur(sec){
+    var s = Math.max(0, Math.floor(sec));
+    var m = Math.floor(s / 60), r = s % 60;
+    return (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r;
+  }
   var onlyHogs = false, searchQ = '', notebookOpen = false;
   document.getElementById('god-notebook-btn').onclick = function(){
     notebookOpen = !notebookOpen;
@@ -292,6 +298,23 @@
 
     if (coreOk && !g.ollama_ok) window.logEternalError('ollama 11434 не отвечает');
 
+        if (ready) {
+      if (!netUpSince) netUpSince = Date.now();
+      if (netDownAt) {
+        var downSec = Math.max(1, Math.round((Date.now() - netDownAt) / 1000));
+        netOutages.unshift(new Date().toTimeString().slice(0, 8) + ' (пауза ' + downSec + 'с)');
+        if (netOutages.length > 5) netOutages.pop();
+        netDownAt = 0;
+      }
+      var curUp = Math.floor((Date.now() - netUpSince) / 1000);
+      if (curUp > netBestSec) netBestSec = curUp;
+    } else {
+      if (netUpSince && !netDownAt) netDownAt = Date.now();
+      netUpSince = 0;
+    }
+    var curUpStr = ready && netUpSince ? fmtDur((Date.now() - netUpSince) / 1000) : '00:00';
+    var bestUpStr = fmtDur(netBestSec);
+    var outHtml = netOutages.length ? ('Обрывы связи: <span style="color:#ff8a96;">' + netOutages.join(' • ') + '</span>') : '<span style="color:#47e89b;">Полных обрывов связи: 0</span>';
     var hCss = 'font-size:11px;font-weight:700;letter-spacing:2px;color:#ffd68f;margin-bottom:8px;';
     document.getElementById('god-card-hw').innerHTML =
       '<div style="' + hCss + '">1. МАТЕРИЯ И НЕЙРОЯДРО</div>' +
@@ -306,7 +329,7 @@
         '<div style="background:rgba(4,12,26,0.65);border:1px solid rgba(110,243,255,0.28);padding:6px 10px;"><div style="font-size:9.5px;color:#8cb2d8;">ВХОДЯЩИХ СТУКОВ</div><div style="font-size:18px;font-weight:700;color:#6ef3ff;">' + stats.knocks + '</div></div>' +
         '<div style="background:rgba(4,12,26,0.65);border:1px solid rgba(71,232,155,0.3);padding:6px 10px;"><div style="font-size:9.5px;color:#8cb2d8;">ОТДАНО ОТВЕТОВ</div><div style="font-size:18px;font-weight:700;color:#47e89b;">' + stats.delivered + '</div></div>' +
       '</div>' +
-      '<div style="font-size:11px;color:#8ec5e8;margin-top:6px;">Достучалось до ядра: <b>' + stats.reachedCore + '</b> • Пожирателей RAM: <b style="color:#ff8a96;">' + g.hogs_count + '</b></div>';
+      '<div style="font-size:11px;color:#8ec5e8;margin-top:6px;">Без обрывов: <b style="color:#47e89b;">' + curUpStr + '</b> • Рекорд: <b>' + bestUpStr + '</b> • Стуков в ядро: <b>' + stats.reachedCore + '</b></div><div style="font-size:10px;color:#9ad8f5;margin-top:3px;">' + outHtml + '</div>';
 
     var nbBtn = document.getElementById('god-notebook-btn');
     if (nbBtn) nbBtn.textContent = 'БЛОКНОТ ОШИБОК (' + eternalItems.length + ')';

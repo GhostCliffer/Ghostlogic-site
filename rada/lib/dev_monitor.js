@@ -1,5 +1,5 @@
 ﻿(function(){
-  var v = '?v=20261223_9';
+  var v = '?v=20261223_11';
   [
     'gui/ui/architect_panel/scroll_guard.js' + v,
     'gui/ui/architect_panel/panel.js' + v,
@@ -11,4 +11,5 @@
     document.head.appendChild(s);
   });
 })();
+
 

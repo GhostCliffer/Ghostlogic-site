@@ -2,7 +2,8 @@
   if (window._radaP2pOk) return;
   window._radaP2pOk = true;
   var BROKERS = [
-    { name: 'EMQX', url: 'wss://' + 'broker.emqx.io:8084/mqtt' }
+    { name: 'EMQX-A', url: 'wss://' + 'broker.emqx.io:8084/mqtt', delay: 0 },
+    { name: 'EMQX-B', url: 'wss://' + 'broker.emqx.io:8084/mqtt', delay: 22000 }
   ];
   var TOPIC_PRESENCE = 'ghostlogic/rada/arch/presence_v3';
   var TOPIC_REQ = 'ghostlogic/rada/arch/req_v3';
@@ -55,7 +56,7 @@
         });
       }
 
-      BROKERS.forEach(function(b){
+      BROKERS.forEach(function(b){ setTimeout(function(){ startBroker(b); }, b.delay || 0); }); function startBroker(b){
         try {
           var cid = 'rada_host_' + b.name + '_' + Date.now().toString(36) + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
           var cl = window.mqtt.connect(b.url, {
@@ -251,7 +252,7 @@
       if (dot) dot.className = '';
     }
 
-    BROKERS.forEach(function(b){
+    BROKERS.forEach(function(b){ setTimeout(function(){ startBroker(b); }, b.delay || 0); }); function startBroker(b){
       try {
         var cl = window.mqtt.connect(b.url, {
           clientId: myCid + '_' + b.name,
